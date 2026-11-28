@@ -99,7 +99,7 @@ def build():
     else:
         prs = api(f"/search/issues?q=author:{USER}+type:pr")["total_count"]
         langs = languages()
-    W, H = 1200, 740
+    W, H = 1200, 780
 
     tiles = [(f"{total:,}", "CONTRIBUTIONS / LAST 12 MONTHS"), (str(cur), "CURRENT STREAK / DAYS"),
              (str(longest), "LONGEST STREAK / DAYS"), (str(prs), "PULL REQUESTS / ALL TIME")]
@@ -119,8 +119,7 @@ def build():
         weeks.setdefault(col, []).append((date, lvl, n))
     cols = sorted(weeks)[-53:]
     cell, gap, x0, y0 = 16, 4, 70, 262
-    T = 3.2
-    D = 7 * T
+    D = 15.0
     ncol = len(cols)
     hm, months, last_m = "", "", None
     for ci, c in enumerate(cols):
@@ -128,38 +127,30 @@ def build():
         g = ""
         for date, lvl, n in weeks[c]:
             r = (date.weekday() + 1) % 7
-            frac = ci / (ncol - 1) if r % 2 == 0 else (ncol - 1 - ci) / (ncol - 1)
-            te = r * T + frac * T
+            te = ci / (ncol - 1) * D * 0.9 + (6 - r) * 0.045
             g += f'<rect class="c" style="animation-delay:{te:.2f}s" x="{x}" y="{y0 + r*(cell+gap)}" width="{cell}" height="{cell}" rx="4" fill="{shades[lvl]}"/>'
         hm += f'<g>{g}</g>'
         m = weeks[c][0][0].month
         if m != last_m:
             months += f'<text x="{x}" y="{y0-14}" font-family="{MONO}" font-size="10.5" letter-spacing="1.5" fill="{G3}">{weeks[c][0][0].strftime("%b").upper()}</text>'
             last_m = m
-    xs = [x0 + 8 + i * 0 for i in range(1)]
     xl, xr = x0 + 8, x0 + (ncol - 1) * (cell + gap) + 8
-    kf = ""
-    for r in range(7):
-        yy = y0 + r * (cell + gap) + 8
-        a, b = (xl, xr) if r % 2 == 0 else (xr, xl)
-        sc = 1 if r % 2 == 0 else -1
-        p0, p1 = r / 7 * 100, (r + 1) / 7 * 100 - 0.4
-        kf += f"{p0:.2f}%{{transform:translate({a}px,{yy}px) scaleX({sc})}}{p1:.2f}%{{transform:translate({b}px,{yy}px) scaleX({sc})}}"
-    last = y0 + 6 * (cell + gap) + 8
-    kf += f"100%{{transform:translate({xl}px,{y0+8}px) scaleX(1)}}"
-    sprite = (
-        '<g class="pac"><circle r="9" fill="#fff"/><path class="mo" d="M0 0L14 -8L14 8Z" fill="#000"/><circle cx="1" cy="-4.5" r="1.3" fill="#000"/></g>'
-        '<g class="gh"><path d="M-9 8V-1A9 9 0 0 1 9 -1V8L5.5 5L2 8L-1.5 5L-5 8L-9 8Z" fill="#8a8a8a"/><circle cx="-3.2" cy="-1.5" r="2.4" fill="#fff"/><circle cx="3.2" cy="-1.5" r="2.4" fill="#fff"/><circle cx="-2.4" cy="-1.5" r="1.1" fill="#000"/><circle cx="4" cy="-1.5" r="1.1" fill="#000"/></g>')
-    hud = (f'<text x="70" y="{y0-34}" font-family="{MONO}" font-size="12" letter-spacing="3" fill="{G3}">COMMIT-MAN  /  EAT ALL THE COMMITS</text>'
+    sy = y0 + 7 * (cell + gap) + 30
+    top = y0 - 4
+    sprite = (f'<g class="ship"><rect class="lz" x="-1.5" y="{top - sy}" width="3" height="{sy - top - 12}" fill="#fff"/>'
+              f'<rect class="lz" x="-5" y="{top - sy}" width="10" height="{sy - top - 12}" fill="#fff" opacity=".18"/>'
+              '<path d="M0 -14L7 -2L16 4L16 9L-16 9L-16 4L-7 -2Z" fill="#fff"/><rect x="-3" y="-4" width="6" height="6" fill="#000"/>'
+              '<rect class="fl" x="-5" y="9" width="10" height="5" fill="#a3a3a3"/></g>')
+    hud = (f'<text x="70" y="{y0-34}" font-family="{MONO}" font-size="12" letter-spacing="3" fill="{G3}">SPACE COMMITS  /  DEFEND THE REPO</text>'
            f'<text x="1130" y="{y0-34}" text-anchor="end" font-family="{MONO}" font-size="12" letter-spacing="3" fill="#fff">HIGH SCORE {total:,}</text>')
     legend_x = x0 + 53 * (cell + gap) - 5 * 24 - 90
-    lg = f'<text x="{legend_x}" y="{y0+7*(cell+gap)+22}" font-family="{MONO}" font-size="10.5" letter-spacing="1.5" fill="{G3}">LESS</text>'
+    lg = f'<text x="{legend_x}" y="{y0+7*(cell+gap)+62}" font-family="{MONO}" font-size="10.5" letter-spacing="1.5" fill="{G3}">LESS</text>'
     for i, s in enumerate(shades):
-        lg += f'<rect x="{legend_x+50+i*22}" y="{y0+7*(cell+gap)+12}" width="14" height="14" rx="4" fill="{s}"/>'
-    lg += f'<text x="{legend_x+50+5*22+8}" y="{y0+7*(cell+gap)+22}" font-family="{MONO}" font-size="10.5" letter-spacing="1.5" fill="{G3}">MORE</text>'
+        lg += f'<rect x="{legend_x+50+i*22}" y="{y0+7*(cell+gap)+52}" width="14" height="14" rx="4" fill="{s}"/>'
+    lg += f'<text x="{legend_x+50+5*22+8}" y="{y0+7*(cell+gap)+62}" font-family="{MONO}" font-size="10.5" letter-spacing="1.5" fill="{G3}">MORE</text>'
 
     # languages
-    ly = 500
+    ly = 540
     lt = f'<text x="70" y="{ly}" font-family="{MONO}" font-size="12" letter-spacing="3" fill="{G3}">MOST USED LANGUAGES</text>'
     barx, barw, acc, bar = 70, 1060, 0, ""
     tones = ["#ffffff", "#c9c9c9", "#9a9a9a", "#707070", "#4a4a4a", "#2d2d2d"]
@@ -177,15 +168,15 @@ def build():
                 f'<text x="{x+22+len(k)*8.6+14:.0f}" y="{y}" font-family="{MONO}" font-size="14" fill="{G3}">{p:.1f}%</text>')
     upd = dt.date.today().strftime("%Y-%m-%d")
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}"><style>{font(("is","isi","jb4"))}
-.c{{animation:eat {D}s linear infinite}}@keyframes eat{{0%{{opacity:0}}88%{{opacity:0}}88.1%,100%{{opacity:1}}}}
-.pac{{animation:pm {D}s linear infinite}}.gh{{animation:pm {D}s linear infinite;animation-delay:1.3s;animation-fill-mode:backwards}}
-@keyframes pm{{{kf}}}
-.mo{{animation:mo .3s ease-in-out infinite alternate;transform-box:view-box}}@keyframes mo{{from{{transform:scaleY(1)}}to{{transform:scaleY(.15)}}}}
+.c{{transform-box:fill-box;transform-origin:center;animation:eat {D}s linear infinite}}@keyframes eat{{0%{{opacity:1;transform:scale(1.6);fill:#fff}}3%{{opacity:0;transform:scale(2.2)}}16%{{opacity:0;transform:scale(1)}}16.1%{{opacity:1;transform:scale(1)}}100%{{opacity:1;transform:scale(1)}}}}
+.grid{{animation:mr 1.6s steps(1) infinite}}@keyframes mr{{0%{{transform:translateX(0)}}25%{{transform:translateX(4px)}}50%{{transform:translateX(0)}}75%{{transform:translateX(-4px)}}}}
+.ship{{animation:sh2 {D}s linear infinite}}@keyframes sh2{{from{{transform:translate({xl}px,{sy}px)}}to{{transform:translate({xr}px,{sy}px)}}}}
+.lz{{animation:lz .16s steps(1) infinite}}@keyframes lz{{50%{{opacity:.15}}}}.fl{{animation:lz .1s steps(1) infinite}}
 .n{{animation:nn 4s ease-in-out infinite}}@keyframes nn{{50%{{fill:#a3a3a3}}}}
 .sh{{animation:sh 6s ease-in-out infinite}}@keyframes sh{{0%{{transform:translateX(-200px)}}60%,100%{{transform:translateX(1100px)}}}}</style>
 <clipPath id="bc"><rect x="70" y="{ly+22}" width="{barw}" height="16" rx="4"/></clipPath>
 <rect x=".5" y=".5" width="{W-1}" height="{H-1}" rx="20" fill="#000" stroke="{G5}"/>
-{ts}{hud}{months}{hm}{sprite}{lg}{lt}{bar}
+{ts}{hud}{months}<g class="grid">{hm}</g>{sprite}{lg}{lt}{bar}
 <g clip-path="url(#bc)"><rect class="sh" x="70" y="{ly+22}" width="120" height="16" fill="#fff" opacity=".25" transform="skewX(-20)"/></g>
 {leg}
 <rect x="70" y="{H-64}" width="1060" height="1" fill="{G5}"/>
