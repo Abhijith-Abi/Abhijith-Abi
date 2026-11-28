@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 330" width="900" height="330">
+<style>
+text{font-family:'JetBrains Mono','Fira Code','SF Mono',Menlo,Consolas,'Courier New',monospace}
+.c0{transform-box:fill-box;transform-origin:100% 50%;animation:c0 24s infinite}
+@keyframes c0{0%,12.50%{transform:scaleX(1);animation-timing-function:steps(21)}20.19%,96%{transform:scaleX(0)}96.1%,100%{transform:scaleX(1)}}
+.u0{opacity:0;animation:u0 24s infinite}
+@keyframes u0{0%,12.50%{opacity:1;transform:translateX(0);animation-timing-function:steps(21)}20.19%{opacity:1;transform:translateX(176px)}20.20%,100%{opacity:0;transform:translateX(176px)}}
+.c1{transform-box:fill-box;transform-origin:100% 50%;animation:c1 24s infinite}
+@keyframes c1{0%,21.65%{transform:scaleX(1);animation-timing-function:steps(59)}24.56%,96%{transform:scaleX(0)}96.1%,100%{transform:scaleX(1)}}
+.u1{opacity:0;animation:u1 24s infinite}
+@keyframes u1{0%,21.65%{opacity:1;transform:translateX(0);animation-timing-function:steps(59)}24.56%{opacity:1;transform:translateX(496px)}24.57%,100%{opacity:0;transform:translateX(496px)}}
+.c2{transform-box:fill-box;transform-origin:100% 50%;animation:c2 24s infinite}
+@keyframes c2{0%,26.65%{transform:scaleX(1);animation-timing-function:steps(28)}35.65%,96%{transform:scaleX(0)}96.1%,100%{transform:scaleX(1)}}
+.u2{opacity:0;animation:u2 24s infinite}
+@keyframes u2{0%,26.65%{opacity:1;transform:translateX(0);animation-timing-function:steps(28)}35.65%{opacity:1;transform:translateX(235px)}35.66%,100%{opacity:0;transform:translateX(235px)}}
+.c3{transform-box:fill-box;transform-origin:100% 50%;animation:c3 24s infinite}
+@keyframes c3{0%,37.10%{transform:scaleX(1);animation-timing-function:steps(74)}40.02%,96%{transform:scaleX(0)}96.1%,100%{transform:scaleX(1)}}
+.u3{opacity:0;animation:u3 24s infinite}
+@keyframes u3{0%,37.10%{opacity:1;transform:translateX(0);animation-timing-function:steps(74)}40.02%{opacity:1;transform:translateX(622px)}40.03%,100%{opacity:0;transform:translateX(622px)}}
+.c4{transform-box:fill-box;transform-origin:100% 50%;animation:c4 24s infinite}
+@keyframes c4{0%,42.10%{transform:scaleX(1);animation-timing-function:steps(28)}51.10%,96%{transform:scaleX(0)}96.1%,100%{transform:scaleX(1)}}
+.u4{opacity:0;animation:u4 24s infinite}
+@keyframes u4{0%,42.10%{opacity:1;transform:translateX(0);animation-timing-function:steps(28)}51.10%{opacity:1;transform:translateX(235px)}51.11%,100%{opacity:0;transform:translateX(235px)}}
+.c5{transform-box:fill-box;transform-origin:100% 50%;animation:c5 24s infinite}
+@keyframes c5{0%,52.56%{transform:scaleX(1);animation-timing-function:steps(77)}55.48%,96%{transform:scaleX(0)}96.1%,100%{transform:scaleX(1)}}
+.u5{opacity:0;animation:u5 24s infinite}
+@keyframes u5{0%,52.56%{opacity:1;transform:translateX(0);animation-timing-function:steps(77)}55.48%{opacity:1;transform:translateX(647px)}55.49%,100%{opacity:0;transform:translateX(647px)}}
+.c6{transform-box:fill-box;transform-origin:100% 50%;animation:c6 24s infinite}
+@keyframes c6{0%,57.56%{transform:scaleX(1);animation-timing-function:steps(32)}67.31%,96%{transform:scaleX(0)}96.1%,100%{transform:scaleX(1)}}
+.u6{opacity:0;animation:u6 24s infinite}
+@keyframes u6{0%,57.56%{opacity:1;transform:translateX(0);animation-timing-function:steps(32)}67.31%{opacity:1;transform:translateX(269px)}67.32%,100%{opacity:0;transform:translateX(269px)}}
+.c7{transform-box:fill-box;transform-origin:100% 50%;animation:c7 24s infinite}
+@keyframes c7{0%,68.77%{transform:scaleX(1);animation-timing-function:steps(78)}71.69%,96%{transform:scaleX(0)}96.1%,100%{transform:scaleX(1)}}
+.u7{opacity:0;animation:u7 24s infinite}
+@keyframes u7{0%,68.77%{opacity:1;transform:translateX(0);animation-timing-function:steps(78)}71.69%{opacity:1;transform:translateX(655px)}71.70%,100%{opacity:0;transform:translateX(655px)}}
+.cursor{animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+</style>
+<rect width="900" height="330" rx="12" fill="#0b1220" stroke="#00ff9c" stroke-opacity=".35"/>
+<path d="M0 12a12 12 0 0 1 12-12h876a12 12 0 0 1 12 12V38H0z" fill="#111a2c"/>
+<circle cx="24" cy="19" r="6" fill="#ff5f56"/><circle cx="46" cy="19" r="6" fill="#ffbd2e"/><circle cx="68" cy="19" r="6" fill="#27c93f"/>
+<text x="450.0" y="24" text-anchor="middle" font-size="13" fill="#6b8a7a">abi@wayanad: ~/profile  —  zsh</text>
+<g><text x="34" y="92" font-size="14" textLength="176" lengthAdjust="spacing"><tspan fill="#00ff9c">abi@wayanad:~$ </tspan><tspan fill="#e6fff5">whoami</tspan></text>
+<rect class="cv c0" x="33" y="76" width="179" height="24" fill="#0b1220"/>
+<rect class="cu u0" x="34" y="78" width="8" height="18" fill="#00ff9c"/></g><g><text x="34" y="120" font-size="14" textLength="496" lengthAdjust="spacing"><tspan fill="#7dd3a8">abhijith-pa  |  founder @ abi-solutions  |  wayanad, kerala</tspan></text>
+<rect class="cv c1" x="33" y="104" width="499" height="24" fill="#0b1220"/>
+<rect class="cu u1" x="34" y="106" width="8" height="18" fill="#00ff9c"/></g><g><text x="34" y="148" font-size="14" textLength="235" lengthAdjust="spacing"><tspan fill="#00ff9c">abi@wayanad:~$ </tspan><tspan fill="#e6fff5">cat stack.txt</tspan></text>
+<rect class="cv c2" x="33" y="132" width="238" height="24" fill="#0b1220"/>
+<rect class="cu u2" x="34" y="134" width="8" height="18" fill="#00ff9c"/></g><g><text x="34" y="176" font-size="14" textLength="622" lengthAdjust="spacing"><tspan fill="#7dd3a8">react19 · nextjs14 · typescript · django · postgres · redis · aws · docker</tspan></text>
+<rect class="cv c3" x="33" y="160" width="625" height="24" fill="#0b1220"/>
+<rect class="cu u3" x="34" y="162" width="8" height="18" fill="#00ff9c"/></g><g><text x="34" y="204" font-size="14" textLength="235" lengthAdjust="spacing"><tspan fill="#00ff9c">abi@wayanad:~$ </tspan><tspan fill="#e6fff5">ls ./projects</tspan></text>
+<rect class="cv c4" x="33" y="188" width="238" height="24" fill="#0b1220"/>
+<rect class="cu u4" x="34" y="190" width="8" height="18" fill="#00ff9c"/></g><g><text x="34" y="232" font-size="14" textLength="647" lengthAdjust="spacing"><tspan fill="#7dd3a8">start-visa  house-of-vaz  yuva-paripalan  palana-neuro-sync  hosface  finwage</tspan></text>
+<rect class="cv c5" x="33" y="216" width="650" height="24" fill="#0b1220"/>
+<rect class="cu u5" x="34" y="218" width="8" height="18" fill="#00ff9c"/></g><g><text x="34" y="260" font-size="14" textLength="269" lengthAdjust="spacing"><tspan fill="#00ff9c">abi@wayanad:~$ </tspan><tspan fill="#e6fff5">./status.sh --now</tspan></text>
+<rect class="cv c6" x="33" y="244" width="272" height="24" fill="#0b1220"/>
+<rect class="cu u6" x="34" y="246" width="8" height="18" fill="#00ff9c"/></g><g><text x="34" y="288" font-size="14" textLength="655" lengthAdjust="spacing"><tspan fill="#7dd3a8">[ OK ] shipping production systems   [ OK ] training ai agents   [ .. ] coffee</tspan></text>
+<rect class="cv c7" x="33" y="272" width="658" height="24" fill="#0b1220"/>
+<rect class="cu u7" x="34" y="274" width="8" height="18" fill="#00ff9c"/></g>
+<text x="34" y="320" font-size="14" fill="#00ff9c">abi@wayanad:~$ </text>
+<rect class="cursor" x="160" y="306" width="8" height="18" fill="#00ff9c"/>
+</svg>
