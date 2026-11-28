@@ -20,7 +20,6 @@
 <img width="49%" src="./assets/work/finwage.svg" alt="Finwage" />
 
 <img width="100%" src="./assets/h-stack.svg" alt="The toolkit" />
-<img width="70%" src="./assets/orbit.svg" alt="Orbiting tech stack" />
 <img width="100%" src="./assets/marquee.svg" alt="Scrolling tech chips" />
 
 <a href="https://skillicons.dev"><img src="https://skillicons.dev/icons?i=react,nextjs,ts,js,html,css,tailwind,redux,django,python,postgres,redis,aws,docker,nginx,linux,githubactions,vercel,git,vscode,postman,figma&perline=11&theme=dark" alt="Tech icons" /></a>
@@ -34,10 +33,6 @@
 <img width="100%" src="https://github-readme-activity-graph.vercel.app/graph?username=Abhijith-Abi&bg_color=000000&color=ffffff&line=ffffff&point=ffffff&area=true&area_color=ffffff&hide_border=true" alt="Contribution graph" />
 
 <img width="100%" alt="Snake eating contributions" src="https://raw.githubusercontent.com/Abhijith-Abi/Abhijith-Abi/output/github-contribution-grid-snake.svg" />
-
-<img width="100%" src="./assets/h-behind.svg" alt="Behind the code" />
-<img width="100%" src="./assets/terminal.svg" alt="Animated terminal" />
-<img width="100%" src="./assets/desk.svg" alt="Animated developer at a desk" />
 
 <a href="https://abisolution.in"><img width="100%" src="./assets/cta.svg" alt="Have an idea? Let's ship it. abisolution.in" /></a>
 

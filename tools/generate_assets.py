@@ -481,13 +481,9 @@ w("cta.svg", cta(), ALL)
 w("h-work.svg", heading("03  /  SELECTED WORK", [("Products, not ", False), ("assignments.", True)]), ("is", "isi", "jb4"))
 w("h-stack.svg", heading("04  /  TOOLKIT", [("The ", False), ("toolkit.", True)]), ("is", "isi", "jb4"))
 w("h-live.svg", heading("05  /  TELEMETRY", [("Live ", False), ("numbers.", True)]), ("is", "isi", "jb4"))
-w("h-behind.svg", heading("06  /  BEHIND THE SCENES", [("Behind the ", False), ("code.", True)]), ("is", "isi", "jb4"))
 os.makedirs(os.path.join(OUT, "work"), exist_ok=True)
 for i, (n, m, t, d, s, f) in enumerate(PROJECTS):
     with open(os.path.join(OUT, "work", f), "w") as fh:
         fh.write(card(i, n, m, t, d, s).replace("<style>", "<style>" + fontcss(CARD), 1))
-w("terminal.svg", terminal(), ("jb4",), mono=True)
 w("marquee.svg", marquee(), ("jb4",), mono=True)
-w("orbit.svg", orbit(), ("jb4",), mono=True)
-w("desk.svg", desk(), ("jb4",), mono=True)
 print("ok")
