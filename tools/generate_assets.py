@@ -61,7 +61,7 @@ def w(name, s, fonts=("jb4", "jb6"), mono=False):
     s = s.replace("<style>", "<style>" + fontcss(fonts), 1)
     if name not in ("hero.svg", "desk.svg", "terminal.svg"):
         m = re.search(r'viewBox="0 0 (\d+) (\d+)">', s)
-        s = s.replace(m.group(0), m.group(0) + f'<rect width="{m.group(1)}" height="{m.group(2)}" fill="#000"/>', 1)
+        s = s.replace(m.group(0), m.group(0) + f'<rect x=".5" y=".5" width="{int(m.group(1))-1}" height="{int(m.group(2))-1}" rx="20" fill="#000" stroke="#1c1c1c"/>', 1)
     with open(os.path.join(OUT, name), "w") as fh:
         fh.write(s)
 
@@ -277,7 +277,7 @@ def terminal():
                      f'<rect class="c{i} cv" x="{x0-1}" y="{y-fs-2}" width="{wpx+3:.0f}" height="{lh-4}" fill="{PANEL}"/>'
                      f'<rect class="u{i} cu" x="{x0}" y="{y-fs}" width="8" height="{fs+4}" fill="{PNK}"/></g>')
         kf.append(f'.c{i}{{animation:c{i} {D}s infinite}}@keyframes c{i}{{0%,{a:.2f}%{{transform:scaleX(1);animation-timing-function:steps({n})}}{b:.2f}%,96%{{transform:scaleX(0)}}96.1%,100%{{transform:scaleX(1)}}}}'
-                  f'.u{i}{{opacity:0;animation:u{i} {D}s infinite}}@keyframes u{i}{{0%,{a:.2f}%{{opacity:1;transform:translateX(0);animation-timing-function:steps({n})}}{b:.2f}%{{opacity:1;transform:translateX({wpx:.0f}px)}}{b+.01:.2f}%,100%{{opacity:0;transform:translateX({wpx:.0f}px)}}}}')
+                  f'.u{i}{{opacity:0;animation:u{i} {D}s infinite}}@keyframes u{i}{{0%{{opacity:0}}{max(a-0.01,0):.2f}%{{opacity:0;transform:translateX(0)}}{a:.2f}%{{opacity:1;transform:translateX(0);animation-timing-function:steps({n})}}{b:.2f}%{{opacity:1;transform:translateX({wpx:.0f}px)}}{b+.01:.2f}%,100%{{opacity:0;transform:translateX({wpx:.0f}px)}}}}')
     ly = 94 + len(lines) * lh
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}">
 <defs><linearGradient id="tb" x1="0" x2="1"><stop offset="0" stop-color="{VIO}"/><stop offset="1" stop-color="{CYA}"/></linearGradient></defs>
