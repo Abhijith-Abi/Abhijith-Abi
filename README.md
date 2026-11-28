@@ -26,13 +26,7 @@
 
 <img width="100%" src="./assets/h-live.svg" alt="Live numbers" />
 
-<img src="https://github-readme-stats-fast.vercel.app/api?username=Abhijith-Abi&show_icons=true&hide_border=true&bg_color=000000&title_color=ffffff&text_color=a3a3a3&icon_color=ffffff&ring_color=ffffff" alt="GitHub stats" />
-<img src="https://streak-stats.demolab.com/?user=Abhijith-Abi&hide_border=true&background=000000&stroke=333333&ring=ffffff&fire=ffffff&currStreakNum=ffffff&sideNums=ffffff&currStreakLabel=ffffff&sideLabels=a3a3a3&dates=737373" alt="GitHub streak" />
-<img src="https://github-readme-stats-fast.vercel.app/api/top-langs/?username=Abhijith-Abi&layout=compact&hide_border=true&bg_color=000000&title_color=ffffff&text_color=a3a3a3" alt="Top languages" />
-
-<img width="100%" src="https://github-readme-activity-graph.vercel.app/graph?username=Abhijith-Abi&bg_color=000000&color=ffffff&line=ffffff&point=ffffff&area=true&area_color=ffffff&hide_border=true" alt="Contribution graph" />
-
-<img width="100%" alt="Snake eating contributions" src="https://raw.githubusercontent.com/Abhijith-Abi/Abhijith-Abi/output/github-contribution-grid-snake.svg" />
+<img width="100%" src="./assets/stats.svg" alt="Live GitHub stats: contributions, streaks, pull requests, languages" />
 
 <a href="https://abisolution.in"><img width="100%" src="./assets/cta.svg" alt="Have an idea? Let's ship it. abisolution.in" /></a>
 
