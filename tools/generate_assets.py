@@ -488,7 +488,6 @@ for i, (n, m, t, d, s, f) in enumerate(PROJECTS):
         fh.write(card(i, n, m, t, d, s).replace("<style>", "<style>" + fontcss(CARD), 1))
 w("terminal.svg", terminal(), ("jb4",), mono=True)
 w("marquee.svg", marquee(), ("jb4",), mono=True)
-w("divider.svg", divider(), ("jb4",), mono=True)
 w("orbit.svg", orbit(), ("jb4",), mono=True)
 w("desk.svg", desk(), ("jb4",), mono=True)
 print("ok")
