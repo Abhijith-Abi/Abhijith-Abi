@@ -1,168 +1,254 @@
-"""Generates the animated SVGs used by README.md. Run: python3 tools/generate_assets.py"""
+"""Generates the monochrome animated SVGs used by README.md.
+Run: python3 tools/generate_assets.py   (fonts are embedded from tools/fonts, all OFL licensed)"""
+import base64
 import html
 import math
 import os
 import random
+import re
+import textwrap
 
 random.seed(11)
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "..", "assets")
 os.makedirs(OUT, exist_ok=True)
 
-MONO = "'JetBrains Mono','Fira Code','SF Mono',Menlo,Consolas,'Courier New',monospace"
+SERIF = "'Instrument Serif',Georgia,'Times New Roman',serif"
+SANS = "Inter,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif"
+MONO = "'JetBrains Mono',Menlo,Consolas,'Courier New',monospace"
 CW = 0.6
-BG, PANEL = "#05060f", "#0b0d1f"
-VIO, CYA, PNK, AMB = "#8b5cf6", "#22d3ee", "#f472b6", "#fbbf24"
-TXT, MUTE = "#e8ecff", "#8b93b8"
+
+# monochrome palette (legacy functions use the colour names, all mapped to greys)
+BG, PANEL = "#000000", "#0a0a0a"
+VIO, CYA, PNK, AMB = "#8a8a8a", "#ffffff", "#d4d4d4", "#b5b5b5"
+TXT, MUTE = "#fafafa", "#8a8a8a"
+G2, G3, G4, G5 = "#a3a3a3", "#737373", "#404040", "#1c1c1c"
+
+FONT_FILES = {
+    "is": ("Instrument Serif", "normal", 400, "instrument-serif-400-normal"),
+    "isi": ("Instrument Serif", "italic", 400, "instrument-serif-400-italic"),
+    "in4": ("Inter", "normal", 400, "inter-400-normal"),
+    "in6": ("Inter", "normal", 600, "inter-600-normal"),
+    "jb4": ("JetBrains Mono", "normal", 400, "jetbrains-mono-400-normal"),
+    "jb6": ("JetBrains Mono", "normal", 600, "jetbrains-mono-600-normal"),
+}
 
 
-def w(name, s):
-    with open(os.path.join(OUT, name), "w") as f:
-        f.write(s)
+def fontcss(keys):
+    out = []
+    for k in keys:
+        fam, style, wt, f = FONT_FILES[k]
+        b = base64.b64encode(open(os.path.join(HERE, "fonts", f + ".woff2"), "rb").read()).decode()
+        out.append(f"@font-face{{font-family:'{fam}';font-style:{style};font-weight:{wt};src:url(data:font/woff2;base64,{b}) format('woff2')}}")
+    return "".join(out)
+
+
+def gray(s):
+    def f(m):
+        h = m.group(1)
+        if len(h) == 3:
+            h = "".join(c * 2 for c in h)
+        r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+        l = (0.299 * r + 0.587 * g + 0.114 * b) / 255
+        v = round(255 * (l ** 0.8))
+        return "#%02x%02x%02x" % (v, v, v)
+    return re.sub(r"#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b", f, s)
+
+
+def w(name, s, fonts=("jb4", "jb6"), mono=False):
+    if mono:
+        s = gray(s)
+    s = s.replace("<style>", "<style>" + fontcss(fonts), 1)
+    if name not in ("hero.svg", "desk.svg", "terminal.svg"):
+        m = re.search(r'viewBox="0 0 (\d+) (\d+)">', s)
+        s = s.replace(m.group(0), m.group(0) + f'<rect width="{m.group(1)}" height="{m.group(2)}" fill="#000"/>', 1)
+    with open(os.path.join(OUT, name), "w") as fh:
+        fh.write(s)
+
+
+def head_group(label, parts, y=0):
+    """Editorial section heading. parts: list of (text, italic)."""
+    spans = "".join(f'<tspan font-style="{"italic" if it else "normal"}"{" fill=\"#a3a3a3\"" if it else ""}>{html.escape(t)}</tspan>' for t, it in parts)
+    return f'''<g transform="translate(70,{y})">
+<text y="30" font-family="{MONO}" font-size="12" letter-spacing="3" fill="{G3}">{html.escape(label)}</text>
+<rect x="0" y="44" width="1060" height="1" fill="{G5}"/><rect class="sweep" x="0" y="43" width="160" height="3" fill="#fff"/>
+<text y="130" font-family="{SERIF}" font-size="84" fill="#fff" letter-spacing="-1">{spans}</text></g>'''
+
+
+SWEEP_CSS = ".sweep{animation:sw 5s ease-in-out infinite}@keyframes sw{0%{transform:translateX(-170px);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateX(1070px);opacity:0}}"
+
+
+def heading(label, parts):
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 160"><style>{SWEEP_CSS}</style>
+{head_group(label, parts)}</svg>'''
 
 
 # ----------------------------------------------------------------- HERO
+WALKER = f'''<g class="bob">
+<rect x="-18" y="-42" width="10" height="22" rx="3" fill="#262626" stroke="#fff" stroke-opacity=".7"/><circle cx="-13" cy="-36" r="1.8" fill="#fff" class="led"/>
+<g class="sw p2"><rect x="-2" y="-38" width="6" height="16" rx="3" fill="#7a7a7a"/><circle cx="1" cy="-21" r="3.2" fill="#e8e8e8"/></g>
+<g class="sw p2"><rect x="-6" y="-17" width="7" height="14" rx="3" fill="#3a3a3a"/><rect x="-8" y="-4" width="12" height="4.5" rx="2.2" fill="#f5f5f5"/></g>
+<g class="sw p1"><rect x="0" y="-17" width="7" height="14" rx="3" fill="#4a4a4a"/><rect x="-2" y="-4" width="12" height="4.5" rx="2.2" fill="#f5f5f5"/></g>
+<rect x="-10" y="-42" width="20" height="28" rx="8" fill="url(#hd)"/>
+<rect x="-4" y="-24" width="9" height="5" rx="2" fill="#000" opacity=".2"/>
+<ellipse cx="1" cy="-52" rx="9" ry="10" fill="#e8e8e8"/>
+<path d="M-9 -53C-10 -66 8 -68 11 -55C6 -59 0 -58 -4 -55C-6 -53 -8 -52 -9 -53Z" fill="#6a6a6a"/>
+<rect x="-6" y="-55" width="5" height="8" rx="2.5" fill="#fff"/><path d="M-4 -58C-4 -64 5 -64 5 -58" fill="none" stroke="#fff" stroke-width="1.6"/>
+<rect x="3" y="-55" width="9" height="4" rx="2" fill="#fff" filter="url(#glow)"/>
+<g class="sw p1"><rect x="-3" y="-38" width="6" height="16" rx="3" fill="url(#hd)"/><circle cx="0" cy="-21" r="3.4" fill="#e8e8e8"/></g>
+</g>'''
+
+
 def hero():
-    W, H = 1200, 460
-    name, nsize = "ABHIJITH P A", 82
-    nw = len(name) * nsize * CW
-    nx0 = W / 2 - nw / 2
-    sub = "Full Stack Architect  //  AI Engineer  //  Founder @ Abi Solutions"
-    ssize = 21
-    sw = len(sub) * ssize * CW
-    sx = W / 2 - sw / 2
-    wa, wb = nx0 + 24, nx0 + nw - 24
-    ny = 238
-    top = ny - nsize * 0.72  # top edge of capital letters
-
-    # floating code fragments
-    frags = ["async/await", "=> {}", "useEffect()", "docker run", "SELECT *", "git push", "<Suspense/>",
-             "pip install", "await llm()", "kubectl", "npm run build", "0x1F", "RAG.query()", "{ ai: true }"]
-    fl, fcss = [], []
-    for i in range(18):
-        x = random.randint(30, W - 140)
-        c = random.choice([VIO, CYA, PNK, AMB])
-        dur = random.uniform(9, 17)
-        dl = -random.uniform(0, dur)
-        fl.append(f'<text class="fr" x="{x}" y="{H}" fill="{c}" style="animation-duration:{dur:.1f}s;animation-delay:{dl:.1f}s">{html.escape(random.choice(frags))}</text>')
-    # perspective floor
-    horizon, floor_y = 330, H
-    ys = [horizon, 345, 365, 392, 428, 475]
-    hl = []
-    for i in range(len(ys) - 1):
-        d = ys[i + 1] - ys[i]
-        hl.append(f'<line x1="0" x2="{W}" y1="{ys[i]}" y2="{ys[i]}" class="hz" style="--d:{d}px;animation-delay:{-i*0.0:.1f}s"/>')
-    vl = []
-    for k in range(-12, 13):
-        x2 = W / 2 + k * 150
-        vl.append(f'<line x1="{W/2 + k*14}" y1="{horizon}" x2="{x2}" y2="{H}"/>')
-
-    # particles
-    pts = "".join(
-        f'<circle class="pt" cx="{random.randint(10,W-10)}" cy="{random.randint(10,H-10)}" r="{random.choice([1,1.2,1.8,2.4])}" fill="{random.choice([CYA,VIO,PNK,"#fff"])}" style="animation-delay:{random.uniform(0,4):.1f}s;animation-duration:{random.uniform(2.5,5):.1f}s"/>'
-        for _ in range(70))
-
+    W, H = 1200, 640
+    gy = 560
+    wa, wb = 120, 1080
+    ticker = "REACT 19  /  NEXT.JS 14  /  TYPESCRIPT  /  DJANGO  /  POSTGRES  /  AWS  /  DOCKER  /  LLM AGENTS  /  RAG  /  WHATSAPP BOTS  /  "
+    tsz = 12
+    tw = len(ticker) * tsz * CW
+    ticks = "".join(f'<rect x="{70+i*20}" y="{gy}" width="1" height="{8 if i%5 else 14}" fill="{G4}"/>' for i in range(54))
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}">
 <defs>
-<linearGradient id="nm" x1="0" x2="1" y1="0" y2="0" gradientUnits="objectBoundingBox">
-<stop offset="0" stop-color="{CYA}"/><stop offset=".5" stop-color="{VIO}"/><stop offset="1" stop-color="{PNK}"/>
-<animate attributeName="x1" values="0;-1;0" dur="7s" repeatCount="indefinite"/><animate attributeName="x2" values="1;0;1" dur="7s" repeatCount="indefinite"/>
-</linearGradient>
-<linearGradient id="nmw" x1="0" x2="1"><stop offset="0" stop-color="{CYA}"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="{PNK}"/></linearGradient>
-<radialGradient id="a1" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="{VIO}" stop-opacity=".55"/><stop offset="1" stop-color="{VIO}" stop-opacity="0"/></radialGradient>
-<radialGradient id="a2" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="{CYA}" stop-opacity=".45"/><stop offset="1" stop-color="{CYA}" stop-opacity="0"/></radialGradient>
-<radialGradient id="a3" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="{PNK}" stop-opacity=".4"/><stop offset="1" stop-color="{PNK}" stop-opacity="0"/></radialGradient>
-<linearGradient id="floorfade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{BG}" stop-opacity="1"/><stop offset=".25" stop-color="{BG}" stop-opacity="0"/></linearGradient>
-<linearGradient id="hood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#312e81"/></linearGradient>
-<linearGradient id="beam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{CYA}" stop-opacity="0"/><stop offset=".5" stop-color="{CYA}" stop-opacity=".9"/><stop offset="1" stop-color="{PNK}" stop-opacity="0"/></linearGradient>
-<filter id="glow" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-<filter id="soft"><feGaussianBlur stdDeviation="2"/></filter>
-<clipPath id="frame"><rect width="{W}" height="{H}" rx="18"/></clipPath>
+<radialGradient id="g1" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".9" fill="#fff" opacity=".13"/></pattern>
+<linearGradient id="hd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#5a5a5a"/></linearGradient>
+<linearGradient id="vf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000"/></linearGradient>
+<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<clipPath id="fr"><rect width="{W}" height="{H}" rx="20"/></clipPath>
 </defs>
 <style>
-text{{font-family:{MONO}}}
-.blob1{{animation:b1 12s ease-in-out infinite alternate}}.blob2{{animation:b2 14s ease-in-out infinite alternate}}.blob3{{animation:b3 10s ease-in-out infinite alternate}}
-@keyframes b1{{to{{transform:translate(260px,50px)}}}}@keyframes b2{{to{{transform:translate(-300px,-30px)}}}}@keyframes b3{{to{{transform:translate(-120px,60px)}}}}
-.pt{{animation:tw 3s ease-in-out infinite}}@keyframes tw{{0%,100%{{opacity:.15}}50%{{opacity:1}}}}
-.fr{{font-size:13px;opacity:0;animation:rise linear infinite}}
-@keyframes rise{{0%{{opacity:0;transform:translateY(0)}}12%{{opacity:.5}}80%{{opacity:.35}}100%{{opacity:0;transform:translateY(-{H+20}px)}}}}
-.grid line{{stroke:{VIO};stroke-opacity:.45;stroke-width:1}}
-.hz{{stroke:{CYA};stroke-opacity:.5;stroke-width:1;animation:hz 3s linear infinite}}
-@keyframes hz{{0%{{transform:translateY(0);opacity:0}}20%{{opacity:.8}}100%{{transform:translateY(var(--d));opacity:.2}}}}
-.name{{font-size:{nsize}px;font-weight:800}}
-.g1{{fill:{CYA};animation:g1 5s infinite steps(1)}}.g2{{fill:{PNK};animation:g2 5s infinite steps(1)}}
-@keyframes g1{{0%,86%{{transform:translate(0,0);opacity:0}}87%{{transform:translate(-6px,1px);opacity:.85}}90%{{transform:translate(5px,-2px);opacity:.85}}93%,100%{{transform:translate(0,0);opacity:0}}}}
-@keyframes g2{{0%,87%{{transform:translate(0,0);opacity:0}}88%{{transform:translate(6px,-1px);opacity:.85}}91%{{transform:translate(-5px,2px);opacity:.85}}94%,100%{{transform:translate(0,0);opacity:0}}}}
-.shine{{animation:shine 6s ease-in-out infinite}}@keyframes shine{{0%{{transform:translateX(-{nw+120:.0f}px)}}40%,100%{{transform:translateX({nw+120:.0f}px)}}}}
-.scan{{animation:scan 6s linear infinite}}@keyframes scan{{from{{transform:translateY(-80px)}}to{{transform:translateY({H}px)}}}}
-.blink{{animation:bl 1s steps(1) infinite}}@keyframes bl{{50%{{opacity:0}}}}
-.walk{{animation:walk 15s linear infinite}}
-@keyframes walk{{0%{{transform:translate({wa:.0f}px,{top:.0f}px) scaleX(1)}}47%{{transform:translate({wb:.0f}px,{top:.0f}px) scaleX(1)}}50%{{transform:translate({wb:.0f}px,{top:.0f}px) scaleX(-1)}}97%{{transform:translate({wa:.0f}px,{top:.0f}px) scaleX(-1)}}100%{{transform:translate({wa:.0f}px,{top:.0f}px) scaleX(1)}}}}
+.h{{font-family:{SERIF};font-size:112px;fill:#fff;letter-spacing:-2px}}.h i{{font-style:italic}}
+.l{{font-family:{MONO};font-size:12px;letter-spacing:3px;fill:{G3}}}
+.s{{font-family:{SANS};font-size:20px;fill:{G2}}}
+.b1{{animation:d1 14s ease-in-out infinite alternate}}.b2{{animation:d2 17s ease-in-out infinite alternate}}
+@keyframes d1{{to{{transform:translate(380px,70px)}}}}@keyframes d2{{to{{transform:translate(-420px,-40px)}}}}
+.rv{{opacity:0;animation:rv 1.2s cubic-bezier(.2,.7,.2,1) forwards}}
+@keyframes rv{{from{{opacity:0;transform:translateY(46px)}}to{{opacity:1;transform:translateY(0)}}}}
+.led{{animation:bl 1.2s steps(1) infinite}}@keyframes bl{{50%{{opacity:.1}}}}
+.pulse{{transform-box:fill-box;transform-origin:center;animation:pu 2s ease-out infinite}}@keyframes pu{{0%{{transform:scale(1);opacity:.7}}100%{{transform:scale(3);opacity:0}}}}
+.walk{{animation:walk 24s linear infinite}}
+@keyframes walk{{0%{{transform:translate({wa}px,{gy}px) scale(1.3,1.3)}}47%{{transform:translate({wb}px,{gy}px) scale(1.3,1.3)}}50%{{transform:translate({wb}px,{gy}px) scale(-1.3,1.3)}}97%{{transform:translate({wa}px,{gy}px) scale(-1.3,1.3)}}100%{{transform:translate({wa}px,{gy}px) scale(1.3,1.3)}}}}
 .bob{{animation:bob .5s ease-in-out infinite alternate}}@keyframes bob{{to{{transform:translateY(-2.2px)}}}}
 .sw{{transform-box:fill-box;transform-origin:50% 0}}
 .p1{{animation:s1 .5s ease-in-out infinite alternate}}.p2{{animation:s2 .5s ease-in-out infinite alternate}}
 @keyframes s1{{from{{transform:rotate(-30deg)}}to{{transform:rotate(30deg)}}}}@keyframes s2{{from{{transform:rotate(30deg)}}to{{transform:rotate(-30deg)}}}}
-.cover{{transform-box:fill-box;transform-origin:100% 50%;animation:ty 10s infinite}}
-@keyframes ty{{0%,6%{{transform:scaleX(1);animation-timing-function:steps({len(sub)})}}52%,92%{{transform:scaleX(0)}}92.1%,100%{{transform:scaleX(1)}}}}
-.cur{{animation:cu 10s infinite}}
-@keyframes cu{{0%,6%{{transform:translateX(0);animation-timing-function:steps({len(sub)})}}52%,92%{{transform:translateX({sw:.0f}px)}}92.1%,100%{{transform:translateX(0)}}}}
-.led{{animation:bl 1.2s steps(1) infinite}}
-.ring{{transform-box:fill-box;transform-origin:center;animation:spin 18s linear infinite}}.ring2{{animation-duration:26s;animation-direction:reverse}}
-@keyframes spin{{to{{transform:rotate(360deg)}}}}
+.tick{{animation:tk 26s linear infinite}}@keyframes tk{{to{{transform:translateX(-{tw:.0f}px)}}}}
+.cur{{animation:bl 1s steps(1) infinite}}
 </style>
-<g clip-path="url(#frame)">
-<rect width="{W}" height="{H}" fill="{BG}"/>
-<circle class="blob1" cx="220" cy="130" r="260" fill="url(#a1)"/>
-<circle class="blob2" cx="980" cy="150" r="260" fill="url(#a2)"/>
-<circle class="blob3" cx="600" cy="400" r="240" fill="url(#a3)"/>
-<g class="grid" opacity=".8">{''.join(vl)}{''.join(hl)}</g>
-<rect y="{horizon-40}" width="{W}" height="{H-horizon+40}" fill="url(#floorfade)"/>
-{pts}
-{''.join(fl)}
-<!-- HUD rings -->
-<g fill="none" stroke-width="1.4">
-<circle class="ring" cx="1030" cy="130" r="58" stroke="{CYA}" stroke-opacity=".55" stroke-dasharray="6 10"/>
-<circle class="ring ring2" cx="1030" cy="130" r="42" stroke="{PNK}" stroke-opacity=".6" stroke-dasharray="2 8"/>
-<circle cx="1030" cy="130" r="4" fill="{CYA}" class="led"/>
-<circle class="ring ring2" cx="170" cy="340" r="50" stroke="{VIO}" stroke-opacity=".6" stroke-dasharray="8 8"/>
-<circle class="ring" cx="170" cy="340" r="34" stroke="{CYA}" stroke-opacity=".5" stroke-dasharray="3 7"/>
-</g>
-<g font-size="12" fill="{MUTE}">
-<text x="30" y="40"><tspan fill="{CYA}">abi@wayanad</tspan>:~$ ./boot --future</text>
-<text x="{W-30}" y="40" text-anchor="end"><tspan class="led" fill="{PNK}">●</tspan> SYSTEM ONLINE  /  BUILD 2026</text>
-<text x="30" y="{H-24}">lat 11.6854 N  lon 76.1320 E</text>
-<text x="{W-30}" y="{H-24}" text-anchor="end">latency 12ms  //  uptime ∞</text>
-</g>
-<g fill="none" stroke="{CYA}" stroke-width="2" opacity=".75">
-<path d="M16 44V16H44"/><path d="M{W-16} 44V16H{W-44}"/><path d="M16 {H-44}V{H-16}H44"/><path d="M{W-16} {H-44}V{H-16}H{W-44}"/></g>
-<rect class="scan" width="{W}" height="80" fill="{CYA}" opacity=".05"/>
-<!-- NAME -->
-<g filter="url(#glow)">
-<text class="name g1" x="{W/2}" y="{ny}" text-anchor="middle" textLength="{nw:.0f}">{name}</text>
-<text class="name g2" x="{W/2}" y="{ny}" text-anchor="middle" textLength="{nw:.0f}">{name}</text>
-<text class="name" x="{W/2}" y="{ny}" text-anchor="middle" fill="url(#nm)" textLength="{nw:.0f}">{name}</text>
-</g>
-<rect x="{nx0-10:.0f}" y="{ny+14}" width="{nw+20:.0f}" height="3" rx="1.5" fill="url(#beam)"/>
-<!-- WALKER -->
-<g class="walk"><g class="bob">
-<rect x="-18" y="-42" width="10" height="22" rx="3" fill="#1e1b4b" stroke="{VIO}"/><circle cx="-13" cy="-36" r="1.8" fill="{CYA}" class="led"/>
-<g class="sw p2"><rect x="-2" y="-38" width="6" height="16" rx="3" fill="#4c1d95"/><circle cx="1" cy="-21" r="3.2" fill="#f3c9a5"/></g>
-<g class="sw p2"><rect x="-6" y="-17" width="7" height="14" rx="3" fill="#1e1b4b"/><rect x="-8" y="-4" width="12" height="4.5" rx="2.2" fill="#f1f5ff"/><rect x="-8" y="-1" width="12" height="1.6" fill="{CYA}"/></g>
-<g class="sw p1"><rect x="0" y="-17" width="7" height="14" rx="3" fill="#312e81"/><rect x="-2" y="-4" width="12" height="4.5" rx="2.2" fill="#f1f5ff"/><rect x="-2" y="-1" width="12" height="1.6" fill="{CYA}"/></g>
-<rect x="-10" y="-42" width="20" height="28" rx="8" fill="url(#hood)"/>
-<rect x="-4" y="-24" width="9" height="5" rx="2" fill="#000" opacity=".25"/>
-<ellipse cx="1" cy="-52" rx="9" ry="10" fill="#f3c9a5"/>
-<path d="M-9 -53C-10 -66 8 -68 11 -55C6 -59 0 -58 -4 -55C-6 -53 -8 -52 -9 -53Z" fill="#12082a"/>
-<rect x="-6" y="-55" width="5" height="8" rx="2.5" fill="{VIO}"/><path d="M-4 -58C-4 -64 5 -64 5 -58" fill="none" stroke="{VIO}" stroke-width="1.6"/>
-<rect x="3" y="-55" width="9" height="4" rx="2" fill="{CYA}" filter="url(#glow)"/>
-<g class="sw p1"><rect x="-3" y="-38" width="6" height="16" rx="3" fill="url(#hood)"/><circle cx="0" cy="-21" r="3.4" fill="#f3c9a5"/></g>
-</g></g>
-<!-- sub -->
-<clipPath id="tc"><rect x="{sx:.0f}" y="280" height="36" width="0"><animate attributeName="width" dur="10s" repeatCount="indefinite" keyTimes="0;.06;.52;.92;.921;1" values="0;0;{sw:.0f};{sw:.0f};0;0"/></rect></clipPath>
-<text x="{sx:.0f}" y="305" font-size="{ssize}" fill="{TXT}" textLength="{sw:.0f}" lengthAdjust="spacing" clip-path="url(#tc)">{sub}</text>
-<rect x="{sx:.0f}" y="285" width="10" height="24" fill="{CYA}"><animate attributeName="x" dur="10s" repeatCount="indefinite" keyTimes="0;.06;.52;.92;.921;1" values="{sx:.0f};{sx:.0f};{sx+sw:.0f};{sx+sw:.0f};{sx:.0f};{sx:.0f}"/></rect>
-<rect width="{W}" height="{H}" rx="18" fill="none" stroke="{VIO}" stroke-opacity=".5"/>
-</g>
-</svg>'''
+<g clip-path="url(#fr)">
+<rect width="{W}" height="{H}" fill="#000"/>
+<rect width="{W}" height="{H}" fill="url(#dots)"/>
+<circle class="b1" cx="140" cy="200" r="340" fill="url(#g1)"/><circle class="b2" cx="1060" cy="420" r="360" fill="url(#g1)" opacity=".8"/>
+<text class="l" x="70" y="62">ABHIJITH P A</text>
+<text class="l" x="{W-70}" y="62" text-anchor="end">WAYANAD, KERALA  /  IN</text>
+<rect x="70" y="84" width="1060" height="1" fill="{G5}"/>
+<g><circle class="pulse" cx="76" cy="124" r="4" fill="#fff"/><circle cx="76" cy="124" r="4" fill="#fff"/><text class="l" x="94" y="128">OPEN TO PROJECTS  /  2026</text></g>
+<g class="rv" style="animation-delay:.2s"><text class="h" x="64" y="262">Software that <tspan font-style="italic" fill="#a3a3a3">ships,</tspan></text></g>
+<g class="rv" style="animation-delay:.55s"><text class="h" x="64" y="372">scales, and <tspan font-style="italic" fill="#a3a3a3">thinks.</tspan><tspan class="cur" fill="#fff" font-style="normal">_</tspan></text></g>
+<g class="rv" style="animation-delay:1s"><text class="s" x="70" y="430">Hi, I'm Abhijith. I design and build full-stack products and AI agents</text>
+<text class="s" x="70" y="458">as founder of Abi Solutions: ERP, SaaS and automation that run in production.</text></g>
+<rect x="70" y="{gy}" width="1060" height="1" fill="{G4}"/>{ticks}
+<g class="walk"><g>{WALKER}</g></g>
+<rect y="{H-70}" width="{W}" height="70" fill="url(#vf)" opacity=".0"/>
+<rect x="70" y="590" width="1060" height="1" fill="{G5}"/>
+<clipPath id="tc"><rect x="70" y="596" width="1060" height="34"/></clipPath>
+<g clip-path="url(#tc)"><g class="tick"><text font-family="{MONO}" font-size="{tsz}" fill="{G3}" y="618" x="70" textLength="{tw:.0f}" lengthAdjust="spacing">{ticker}</text><text font-family="{MONO}" font-size="{tsz}" fill="{G3}" y="618" x="{70+tw:.0f}" textLength="{tw:.0f}" lengthAdjust="spacing">{ticker}</text><text font-family="{MONO}" font-size="{tsz}" fill="{G3}" y="618" x="{70+2*tw:.0f}" textLength="{tw:.0f}" lengthAdjust="spacing">{ticker}</text></g></g>
+<rect x=".5" y=".5" width="{W-1}" height="{H-1}" rx="20" fill="none" stroke="#fff" stroke-opacity=".18"/>
+</g></svg>'''
+
+
+# ----------------------------------------------------------------- ABOUT
+def about():
+    W, H = 1200, 640
+    para = ["I'm Abhijith, founder of Abi Solutions in Wayanad, Kerala.",
+            "I design and build ERP and SaaS platforms, and AI agents",
+            "that do real work: from pixel-perfect React frontends to",
+            "Django backends, AWS infrastructure and LLM workflows."]
+    ps = "".join(f'<text x="70" y="{222+i*46}" font-family="{SERIF}" font-size="38" fill="{"#fff" if i<2 else "#d4d4d4"}">{html.escape(t)}</text>' for i, t in enumerate(para))
+    cols = [("FRONTEND", ["React 19", "Next.js 14", "TypeScript", "Tailwind CSS"]),
+            ("BACKEND", ["Django REST", "PostgreSQL", "Redis + Celery", "Python"]),
+            ("AI", ["LLM workflows", "RAG search", "WhatsApp bots", "Telegram bots"]),
+            ("CLOUD", ["AWS EC2 / S3", "Docker + Nginx", "GitHub Actions", "CI/CD"])]
+    cs = ""
+    for i, (t, items) in enumerate(cols):
+        x = 70 + i * 270
+        li = "".join(f'<text x="{x}" y="{448+j*30}" font-family="{SANS}" font-size="17" fill="#e5e5e5">{html.escape(it)}</text>' for j, it in enumerate(items))
+        cs += f'<g class="col" style="animation-delay:{i*.6}s"><rect x="{x}" y="396" width="230" height="1" fill="{G4}"/><text x="{x}" y="424" font-family="{MONO}" font-size="12" letter-spacing="3" fill="{G3}">{t}</text>{li}</g>'
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}"><style>{SWEEP_CSS}.col{{animation:cl 6s ease-in-out infinite}}@keyframes cl{{50%{{opacity:.55}}}}</style>
+{head_group("01  /  ABOUT", [("Systems thinker, ", False), ("builder.", True)])}{ps}{cs}
+<text x="70" y="610" font-family="{MONO}" font-size="12" letter-spacing="3" fill="{G3}">EX-STEYP  /  TEGAIN  /  RIBOS  /  20+ PRODUCTS SHIPPED</text></svg>'''
+
+
+# ----------------------------------------------------------------- PROOF
+def proof():
+    W, H = 1200, 600
+    cards = [("FOUNDER  /  ABI SOLUTIONS", "Founder & Lead Architect", ["Directing enterprise web and AI", "automation products end to end."]),
+             ("TRACK RECORD  /  20+ SHIPPED", "Healthcare, FinTech, ERP", ["Production systems across clinics, payroll,", "visas and e-commerce."])]
+    cs = ""
+    for i, (m, t, d) in enumerate(cards):
+        x = 70 + i * 540
+        ds = "".join(f'<text x="{x+32}" y="{338+j*24}" font-family="{SANS}" font-size="16" fill="{G2}">{html.escape(l)}</text>' for j, l in enumerate(d))
+        cs += f'''<g><clipPath id="cc{i}"><rect x="{x}" y="196" width="520" height="190" rx="16"/></clipPath>
+<rect x="{x}" y="196" width="520" height="190" rx="16" fill="#070707" stroke="#2a2a2a"/>
+<g clip-path="url(#cc{i})"><rect class="sheen" style="animation-delay:{i*2.2}s" x="{x-200}" y="150" width="120" height="300" fill="#fff" opacity=".07" transform="skewX(-20)"/></g>
+<text x="{x+32}" y="238" font-family="{MONO}" font-size="11" letter-spacing="2.5" fill="{G3}">{m}</text>
+<text x="{x+32}" y="298" font-family="{SERIF}" font-size="46" fill="#fff">{html.escape(t)}</text>{ds}</g>'''
+    stats = [("4+", "YEARS SHIPPING"), ("20+", "PRODUCTION SYSTEMS"), ("6", "FEATURED LIVE BUILDS"), ("3", "COMPANIES BEFORE ABI")]
+    ss = ""
+    for i, (n, l) in enumerate(stats):
+        x = 70 + i * 270
+        ss += f'<g><rect x="{x}" y="430" width="230" height="1" fill="{G4}"/><text x="{x}" y="505" font-family="{SERIF}" font-size="76" fill="#fff" class="num" style="animation-delay:{i*.5}s">{n}</text><text x="{x}" y="540" font-family="{MONO}" font-size="11" letter-spacing="2.5" fill="{G3}">{l}</text></g>'
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}"><style>{SWEEP_CSS}
+.sheen{{animation:sh 5.5s ease-in-out infinite}}@keyframes sh{{0%{{transform:translateX(0) skewX(-20deg)}}60%,100%{{transform:translateX(780px) skewX(-20deg)}}}}
+.num{{animation:nm 4s ease-in-out infinite}}@keyframes nm{{50%{{fill:{G2}}}}}</style>
+{head_group("02  /  PROOF", [("Proof, on the ", False), ("record.", True)])}{cs}{ss}</svg>'''
+
+
+# ----------------------------------------------------------------- WORK CARDS
+PROJECTS = [
+    ("01", "AI  /  VISA TECH", "Start Visa", "Digital visa processing with AI eligibility scoring and multi-country requirement engines.", "Next.js 14 / TypeScript / Tailwind / PostgreSQL / Cloudflare", "start-visa.svg"),
+    ("02", "E-COMMERCE  /  FASHION", "House of Vaz", "Luxury storefront with sub-second checkout, dynamic filtering and a persistent cart.", "Next.js / React / Tailwind / Zustand / Stripe", "house-of-vaz.svg"),
+    ("03", "SOCIAL  /  COMMUNITY", "Yuva Paripalan", "Empowerment portal for volunteer onboarding, events and community hubs.", "Next.js / TypeScript / Tailwind / PostgreSQL / Vercel", "yuva-paripalan.svg"),
+    ("04", "HEALTHCARE  /  CLINICAL", "Palana Neuro Sync", "Clinical platform syncing neurological telemetry and rehabilitation progress.", "React / Next.js / TypeScript / Tailwind / REST", "palana-neuro-sync.svg"),
+    ("05", "HEALTHCARE  /  OPERATIONS", "HOSFACE", "Infrastructure and clinic-setup platform for integrated healthcare operations.", "Next.js / Django / PostgreSQL / Docker", "hosface.svg"),
+    ("06", "FINTECH  /  HR", "Finwage", "Enterprise payroll and HR automation with scheduled async workers.", "React / Django REST / Celery / Redis", "finwage.svg"),
+]
+
+
+def card(i, num, meta, title, desc, stack):
+    W, H = 600, 330
+    ds = "".join(f'<text x="36" y="{176+j*26}" font-family="{SANS}" font-size="16" fill="{G2}">{html.escape(l)}</text>' for j, l in enumerate(textwrap.wrap(desc, 56)))
+    st = textwrap.wrap(stack, 60)
+    sts = "".join(f'<text x="{36 if j==0 else 36}" y="{262+j*18}" font-family="{MONO}" font-size="11" fill="{G3}"><tspan fill="#fff" font-weight="600">{"BUILT  >  " if j==0 else "            "}</tspan>{html.escape(l)}</text>' for j, l in enumerate(st))
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}">
+<defs><radialGradient id="gl" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<linearGradient id="ed" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<clipPath id="c"><rect x="1" y="1" width="{W-2}" height="{H-2}" rx="18"/></clipPath></defs>
+<style>.g{{animation:g 9s ease-in-out infinite alternate;animation-delay:{-i*1.5}s}}@keyframes g{{to{{transform:translate(-300px,40px)}}}}
+.e{{animation:e 5s linear infinite;animation-delay:{-i*.8}s}}@keyframes e{{from{{transform:translateX(-200px)}}to{{transform:translateX({W}px)}}}}
+.ar{{animation:ar 2s ease-in-out infinite}}@keyframes ar{{50%{{transform:translate(4px,-4px)}}}}</style>
+<rect x=".5" y=".5" width="{W-1}" height="{H-1}" rx="18" fill="#050505" stroke="#262626"/>
+<g clip-path="url(#c)"><circle class="g" cx="560" cy="40" r="220" fill="url(#gl)"/><rect class="e" y="1" width="200" height="2" fill="url(#ed)"/></g>
+<text x="36" y="52" font-family="{MONO}" font-size="11" letter-spacing="2.5" fill="{G3}">{num}  /  {meta}</text>
+<text x="36" y="128" font-family="{SERIF}" font-size="54" fill="#fff">{html.escape(title)}</text>{ds}{sts}
+<g class="ar"><text x="{W-52}" y="52" font-family="{SANS}" font-size="22" fill="#fff" text-anchor="end">↗</text></g></svg>'''
+
+
+# ----------------------------------------------------------------- CTA
+def cta():
+    W, H = 1200, 360
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}"><style>{SWEEP_CSS}
+.ar{{animation:ar 2s ease-in-out infinite}}@keyframes ar{{50%{{transform:translate(8px,-8px)}}}}
+.u{{animation:u 3s ease-in-out infinite}}@keyframes u{{0%{{transform:scaleX(0)}}60%,100%{{transform:scaleX(1)}}}}</style>
+<defs><radialGradient id="g" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="600" cy="180" rx="560" ry="150" fill="url(#g)"/>
+<text x="70" y="40" font-family="{MONO}" font-size="12" letter-spacing="3" fill="{G3}">03  /  LET'S TALK</text>
+<rect x="70" y="54" width="1060" height="1" fill="{G5}"/><rect class="sweep" x="70" y="53" width="160" height="3" fill="#fff"/>
+<text x="70" y="160" font-family="{SERIF}" font-size="96" fill="#fff" letter-spacing="-1">Have an idea?</text>
+<text x="70" y="262" font-family="{SERIF}" font-size="96" font-style="italic" fill="#a3a3a3" letter-spacing="-1">Let's ship it.</text>
+<text x="1130" y="262" font-family="{MONO}" font-size="20" fill="#fff" text-anchor="end">abisolution.in</text>
+<rect class="u" x="940" y="276" width="190" height="2" fill="#fff" style="transform-box:fill-box;transform-origin:right"/>
+<g class="ar"><text x="1130" y="210" font-family="{SANS}" font-size="56" fill="#fff" text-anchor="end">↗</text></g></svg>'''
 
 
 # ----------------------------------------------------------------- TERMINAL
@@ -384,7 +470,25 @@ text{{font-family:{MONO}}}
 </svg>'''
 
 
-for n, f in [("hero.svg", hero), ("terminal.svg", terminal), ("marquee.svg", marquee),
-             ("divider.svg", divider), ("orbit.svg", orbit), ("desk.svg", desk)]:
-    w(n, f())
+
+
+ALL = ("is", "isi", "in4", "jb4", "jb6")
+CARD = ("is", "in4", "jb4", "jb6")
+w("hero.svg", hero(), ALL)
+w("about.svg", about(), ALL)
+w("proof.svg", proof(), ALL)
+w("cta.svg", cta(), ALL)
+w("h-work.svg", heading("03  /  SELECTED WORK", [("Products, not ", False), ("assignments.", True)]), ("is", "isi", "jb4"))
+w("h-stack.svg", heading("04  /  TOOLKIT", [("The ", False), ("toolkit.", True)]), ("is", "isi", "jb4"))
+w("h-live.svg", heading("05  /  TELEMETRY", [("Live ", False), ("numbers.", True)]), ("is", "isi", "jb4"))
+w("h-behind.svg", heading("06  /  BEHIND THE SCENES", [("Behind the ", False), ("code.", True)]), ("is", "isi", "jb4"))
+os.makedirs(os.path.join(OUT, "work"), exist_ok=True)
+for i, (n, m, t, d, s, f) in enumerate(PROJECTS):
+    with open(os.path.join(OUT, "work", f), "w") as fh:
+        fh.write(card(i, n, m, t, d, s).replace("<style>", "<style>" + fontcss(CARD), 1))
+w("terminal.svg", terminal(), ("jb4",), mono=True)
+w("marquee.svg", marquee(), ("jb4",), mono=True)
+w("divider.svg", divider(), ("jb4",), mono=True)
+w("orbit.svg", orbit(), ("jb4",), mono=True)
+w("desk.svg", desk(), ("jb4",), mono=True)
 print("ok")

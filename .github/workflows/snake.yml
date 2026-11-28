@@ -25,7 +25,7 @@ jobs:
       - uses: Platane/snk@v3
         with:
           github_user_name: Abhijith-Abi
-          outputs: dist/github-contribution-grid-snake.svg
+          outputs: dist/github-contribution-grid-snake.svg?color_snake=%23ffffff&color_dots=%23161616,%23404040,%23737373,%23a3a3a3,%23ffffff&color_dot_border=%23000000
           
       # Deploys the generated SVG file to the 'output' branch
       - uses: crazy-max/ghaction-github-pages@v4
