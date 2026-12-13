@@ -193,7 +193,7 @@ def proof():
 <g clip-path="url(#cc{i})"><rect class="sheen" style="animation-delay:{i*2.2}s" x="{x-200}" y="150" width="120" height="300" fill="#fff" opacity=".07" transform="skewX(-20)"/></g>
 <text x="{x+32}" y="238" font-family="{MONO}" font-size="11" letter-spacing="2.5" fill="{G3}">{m}</text>
 <text x="{x+32}" y="298" font-family="{SERIF}" font-size="46" fill="#fff">{html.escape(t)}</text>{ds}</g>'''
-    stats = [("4+", "YEARS SHIPPING"), ("20+", "PRODUCTION SYSTEMS"), ("6", "FEATURED LIVE BUILDS"), ("3", "COMPANIES BEFORE ABI")]
+    stats = [("4+", "YEARS SHIPPING"), ("20+", "PRODUCTION SYSTEMS"), ("16", "FEATURED BUILDS"), ("3", "COMPANIES BEFORE ABI")]
     ss = ""
     for i, (n, l) in enumerate(stats):
         x = 70 + i * 270
@@ -212,6 +212,16 @@ PROJECTS = [
     ("04", "HEALTHCARE  /  CLINICAL", "Palana Neuro Sync", "Clinical platform syncing neurological telemetry and rehabilitation progress.", "React / Next.js / TypeScript / Tailwind / REST", "palana-neuro-sync.svg"),
     ("05", "HEALTHCARE  /  OPERATIONS", "HOSFACE", "Infrastructure and clinic-setup platform for integrated healthcare operations.", "Next.js / Django / PostgreSQL / Docker", "hosface.svg"),
     ("06", "FINTECH  /  HR", "Finwage", "Enterprise payroll and HR automation with scheduled async workers.", "React / Django REST / Celery / Redis", "finwage.svg"),
+    ("07", "ENTERPRISE  /  ERP", "Enterprise ERP", "Resource planning system covering inventory, finance and HR.", "React / Next.js", "enterprise-erp.svg"),
+    ("08", "TRAVEL  /  OPERATIONS", "Somans Leisure", "Travel management platform with role-based dashboards.", "React / Next.js", "somans.svg"),
+    ("09", "EDUCATION  /  VIDEO", "Steyp", "Video-led platform for learning to code.", "React / Next.js", "steyp.svg"),
+    ("10", "COMPANY  /  COMMUNITY", "Tegain", "Company and community hub built with an SEO focus.", "React / Next.js", "tegain.svg"),
+    ("11", "REAL ESTATE", "Golden Acres", "Website for a real estate consultant in Trivandrum.", "Next.js / Framer Motion / GSAP / Firebase", "golden-acres.svg"),
+    ("12", "FITNESS  /  PWA", "ForgeFit", "Offline-first strength training app: plan, log and analyze workouts.", "Next.js / Firebase / Recharts / PWA", "forgefit.svg"),
+    ("13", "FINANCE  /  TRACKER", "Money View", "Income tracking app with charts and a statistics dashboard.", "Next.js / Firebase / shadcn/ui", "money-view.svg"),
+    ("14", "3D  /  INTERACTIVE", "Stadium Designer", "Interactive 3D stadium designer in the browser.", "Next.js / React Three Fiber / TanStack Query", "stadium.svg"),
+    ("15", "E-COMMERCE  /  FRAGRANCE", "Perfume Network", "Perfume storefront with cart, favorites and WhatsApp checkout.", "React / Vite / React Router", "perfume-network.svg"),
+    ("16", "PRODUCTIVITY", "Weekly Habits", "Habit tracker with weekly reports and CSV export.", "Next.js / Firebase / shadcn/ui", "weekly-habits.svg"),
 ]
 
 
@@ -246,7 +256,7 @@ def cta():
 <rect x="70" y="54" width="1060" height="1" fill="{G5}"/><rect class="sweep" x="70" y="53" width="160" height="3" fill="#fff"/>
 <text x="70" y="160" font-family="{SERIF}" font-size="96" fill="#fff" letter-spacing="-1">Have an idea?</text>
 <text x="70" y="262" font-family="{SERIF}" font-size="96" font-style="italic" fill="#a3a3a3" letter-spacing="-1">Let's ship it.</text>
-<text x="1130" y="262" font-family="{MONO}" font-size="20" fill="#fff" text-anchor="end">abisolution.in</text>
+<text x="1130" y="262" font-family="{MONO}" font-size="20" fill="#fff" text-anchor="end">abisolutions.in</text>
 <rect class="u" x="940" y="276" width="190" height="2" fill="#fff" style="transform-box:fill-box;transform-origin:right"/>
 <g class="ar"><text x="1130" y="210" font-family="{SANS}" font-size="56" fill="#fff" text-anchor="end">↗</text></g></svg>'''
 
