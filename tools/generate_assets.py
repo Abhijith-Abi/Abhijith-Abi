@@ -1,4 +1,4 @@
-"""Generates the monochrome animated SVGs used by README.md.
+"""Generates the animated SVGs used by README.md (obsidian + ivory + Pac-Man gold theme).
 Run: python3 tools/generate_assets.py   (fonts are embedded from tools/fonts, all OFL licensed)"""
 import base64
 import html
@@ -7,6 +7,8 @@ import os
 import random
 import re
 import textwrap
+
+from theme import tint, GOLD, GOLD_HI, GOLD_LO, ROSE, CYAN as GCYAN, ORANGE
 
 random.seed(11)
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -55,23 +57,28 @@ def gray(s):
     return re.sub(r"#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b", f, s)
 
 
+def pad(svg, mx=20, my=16):
+    """Transparent breathing room around an SVG: grows the viewBox, layout stays untouched."""
+    m = re.search(r'viewBox="0 0 (\d+) (\d+)"', svg)
+    W, H = int(m.group(1)), int(m.group(2))
+    return svg.replace(m.group(0), f'viewBox="{-mx} {-my} {W+2*mx} {H+2*my}"', 1)
+
+
 def w(name, s, fonts=("jb4", "jb6"), mono=False):
-    if mono:
-        s = gray(s)
     s = s.replace("<style>", "<style>" + fontcss(fonts), 1)
-    if name not in ("hero.svg", "desk.svg", "terminal.svg"):
+    if name not in ("hero.svg",):
         m = re.search(r'viewBox="0 0 (\d+) (\d+)">', s)
-        s = s.replace(m.group(0), m.group(0) + f'<rect x=".5" y=".5" width="{int(m.group(1))-1}" height="{int(m.group(2))-1}" rx="20" fill="#000" stroke="#1c1c1c"/>', 1)
+        s = s.replace(m.group(0), m.group(0) + f'<rect x=".5" y=".5" width="{int(m.group(1))-1}" height="{int(m.group(2))-1}" rx="28" fill="#000" stroke="#1c1c1c"/>', 1)
     with open(os.path.join(OUT, name), "w") as fh:
-        fh.write(s)
+        fh.write(tint(pad(s, 20, 18)))
 
 
 def head_group(label, parts, y=0):
     """Editorial section heading. parts: list of (text, italic)."""
-    spans = "".join(f'<tspan font-style="{"italic" if it else "normal"}"{" fill=\"#a3a3a3\"" if it else ""}>{html.escape(t)}</tspan>' for t, it in parts)
+    spans = "".join(f'<tspan font-style="{"italic" if it else "normal"}"{f" fill=\"{GOLD}\"" if it else ""}>{html.escape(t)}</tspan>' for t, it in parts)
     return f'''<g transform="translate(70,{y})">
 <text y="30" font-family="{MONO}" font-size="12" letter-spacing="3" fill="{G3}">{html.escape(label)}</text>
-<rect x="0" y="44" width="1060" height="1" fill="{G5}"/><rect class="sweep" x="0" y="43" width="160" height="3" fill="#fff"/>
+<rect x="0" y="44" width="1060" height="1" fill="{G5}"/><clipPath id="swc"><rect x="0" y="40" width="1060" height="10"/></clipPath><g clip-path="url(#swc)"><rect class="sweep" x="0" y="43" width="160" height="3" fill="{GOLD}"/></g>
 <text y="130" font-family="{SERIF}" font-size="84" fill="#fff" letter-spacing="-1">{spans}</text></g>'''
 
 
@@ -84,25 +91,28 @@ def heading(label, parts):
 
 
 # ----------------------------------------------------------------- HERO
-WALKER = f'''<g class="bob">
-<rect x="-18" y="-42" width="10" height="22" rx="3" fill="#262626" stroke="#fff" stroke-opacity=".7"/><circle cx="-13" cy="-36" r="1.8" fill="#fff" class="led"/>
-<g class="sw p2"><rect x="-2" y="-38" width="6" height="16" rx="3" fill="#7a7a7a"/><circle cx="1" cy="-21" r="3.2" fill="#e8e8e8"/></g>
-<g class="sw p2"><rect x="-6" y="-17" width="7" height="14" rx="3" fill="#3a3a3a"/><rect x="-8" y="-4" width="12" height="4.5" rx="2.2" fill="#f5f5f5"/></g>
-<g class="sw p1"><rect x="0" y="-17" width="7" height="14" rx="3" fill="#4a4a4a"/><rect x="-2" y="-4" width="12" height="4.5" rx="2.2" fill="#f5f5f5"/></g>
-<rect x="-10" y="-42" width="20" height="28" rx="8" fill="url(#hd)"/>
-<rect x="-4" y="-24" width="9" height="5" rx="2" fill="#000" opacity=".2"/>
-<ellipse cx="1" cy="-52" rx="9" ry="10" fill="#e8e8e8"/>
-<path d="M-9 -53C-10 -66 8 -68 11 -55C6 -59 0 -58 -4 -55C-6 -53 -8 -52 -9 -53Z" fill="#6a6a6a"/>
-<rect x="-6" y="-55" width="5" height="8" rx="2.5" fill="#fff"/><path d="M-4 -58C-4 -64 5 -64 5 -58" fill="none" stroke="#fff" stroke-width="1.6"/>
-<rect x="3" y="-55" width="9" height="4" rx="2" fill="#fff" filter="url(#glow)"/>
-<g class="sw p1"><rect x="-3" y="-38" width="6" height="16" rx="3" fill="url(#hd)"/><circle cx="0" cy="-21" r="3.4" fill="#e8e8e8"/></g>
-</g>'''
-
-
 def hero():
     W, H = 1200, 640
     gy = 560
-    wa, wb = 120, 1080
+    lane, D = 520, 11
+    sx0, sx1 = 120, 1080
+    names = ["IDEA", "DESIGN", "BUILD", "SHIP", "SCALE"]
+    span = sx1 - sx0
+    nodes = ""
+    for i, nm in enumerate(names):
+        x = sx0 + span * i / 4
+        f = max(0.8 * i / 4, 0.002)
+        nodes += (f'<circle cx="{x:.0f}" cy="{lane}" r="12" fill="none" stroke="{GOLD_HI}" stroke-width="1.5" opacity="0">'
+                  f'<animate attributeName="opacity" dur="{D}s" repeatCount="indefinite" values="0;.9;0;0" keyTimes="0;{f:.3f};{min(f+.07,.95):.3f};1"/>'
+                  f'<animate attributeName="r" dur="{D}s" repeatCount="indefinite" values="8;8;22;22" keyTimes="0;{f:.3f};{min(f+.07,.95):.3f};1"/></circle>'
+                  f'<circle cx="{x:.0f}" cy="{lane}" r="7" fill="#fff" stroke="{GOLD}" stroke-width="1.5">'
+                  f'<animate attributeName="fill" dur="{D}s" repeatCount="indefinite" calcMode="discrete" values="#fffffe;{GOLD};#fffffe" keyTimes="0;{f:.3f};.96"/></circle>'
+                  f'<text x="{x:.0f}" y="{lane-26}" text-anchor="middle" font-family="{MONO}" font-size="11" letter-spacing="3" fill="{G3}">{nm}</text>')
+    flow = (f'<rect x="{sx0}" y="{lane}" width="{span}" height="1.5" fill="{G4}"/>'
+            f'<rect x="{sx0}" y="{lane-.25}" width="0" height="2" fill="{GOLD}"><animate attributeName="width" dur="{D}s" repeatCount="indefinite" values="0;{span};{span};0" keyTimes="0;.8;.96;1"/></rect>'
+            + nodes +
+            f'<g filter="url(#glow)"><circle cy="{lane}" r="5" fill="{GOLD_HI}" opacity="0"><animate attributeName="cx" dur="{D}s" repeatCount="indefinite" values="{sx0};{sx1};{sx1}" keyTimes="0;.8;1"/>'
+            f'<animate attributeName="opacity" dur="{D}s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;.02;.78;.84;1"/></circle></g>')
     ticker = "REACT 19  /  NEXT.JS 14  /  TYPESCRIPT  /  DJANGO  /  POSTGRES  /  AWS  /  DOCKER  /  LLM AGENTS  /  RAG  /  WHATSAPP BOTS  /  "
     tsz = 12
     tw = len(ticker) * tsz * CW
@@ -111,10 +121,10 @@ def hero():
 <defs>
 <radialGradient id="g1" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
 <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".9" fill="#fff" opacity=".13"/></pattern>
-<linearGradient id="hd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#5a5a5a"/></linearGradient>
+<radialGradient id="g2" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="{GOLD}" stop-opacity=".16"/><stop offset="1" stop-color="{GOLD}" stop-opacity="0"/></radialGradient>
 <linearGradient id="vf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000"/></linearGradient>
 <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-<clipPath id="fr"><rect width="{W}" height="{H}" rx="20"/></clipPath>
+<clipPath id="fr"><rect width="{W}" height="{H}" rx="28"/></clipPath>
 </defs>
 <style>
 .h{{font-family:{SERIF};font-size:112px;fill:#fff;letter-spacing:-2px}}.h i{{font-style:italic}}
@@ -126,34 +136,28 @@ def hero():
 @keyframes rv{{from{{opacity:0;transform:translateY(46px)}}to{{opacity:1;transform:translateY(0)}}}}
 .led{{animation:bl 1.2s steps(1) infinite}}@keyframes bl{{50%{{opacity:.1}}}}
 .pulse{{transform-box:fill-box;transform-origin:center;animation:pu 2s ease-out infinite}}@keyframes pu{{0%{{transform:scale(1);opacity:.7}}100%{{transform:scale(3);opacity:0}}}}
-.walk{{animation:walk 24s linear infinite}}
-@keyframes walk{{0%{{transform:translate({wa}px,{gy}px) scale(1.3,1.3)}}47%{{transform:translate({wb}px,{gy}px) scale(1.3,1.3)}}50%{{transform:translate({wb}px,{gy}px) scale(-1.3,1.3)}}97%{{transform:translate({wa}px,{gy}px) scale(-1.3,1.3)}}100%{{transform:translate({wa}px,{gy}px) scale(1.3,1.3)}}}}
-.bob{{animation:bob .5s ease-in-out infinite alternate}}@keyframes bob{{to{{transform:translateY(-2.2px)}}}}
-.sw{{transform-box:fill-box;transform-origin:50% 0}}
-.p1{{animation:s1 .5s ease-in-out infinite alternate}}.p2{{animation:s2 .5s ease-in-out infinite alternate}}
-@keyframes s1{{from{{transform:rotate(-30deg)}}to{{transform:rotate(30deg)}}}}@keyframes s2{{from{{transform:rotate(30deg)}}to{{transform:rotate(-30deg)}}}}
 .tick{{animation:tk 26s linear infinite}}@keyframes tk{{to{{transform:translateX(-{tw:.0f}px)}}}}
 .cur{{animation:bl 1s steps(1) infinite}}
 </style>
 <g clip-path="url(#fr)">
 <rect width="{W}" height="{H}" fill="#000"/>
 <rect width="{W}" height="{H}" fill="url(#dots)"/>
-<circle class="b1" cx="140" cy="200" r="340" fill="url(#g1)"/><circle class="b2" cx="1060" cy="420" r="360" fill="url(#g1)" opacity=".8"/>
+<circle class="b1" cx="140" cy="200" r="340" fill="url(#g2)"/><circle class="b2" cx="1060" cy="420" r="360" fill="url(#g1)" opacity=".7"/>
 <text class="l" x="70" y="62">ABHIJITH P A</text>
 <text class="l" x="{W-70}" y="62" text-anchor="end">WAYANAD, KERALA  /  IN</text>
 <rect x="70" y="84" width="1060" height="1" fill="{G5}"/>
-<g><circle class="pulse" cx="76" cy="124" r="4" fill="#fff"/><circle cx="76" cy="124" r="4" fill="#fff"/><text class="l" x="94" y="128">OPEN TO PROJECTS  /  2026</text></g>
-<g class="rv" style="animation-delay:.2s"><text class="h" x="64" y="262">Software that <tspan font-style="italic" fill="#a3a3a3">ships,</tspan></text></g>
-<g class="rv" style="animation-delay:.55s"><text class="h" x="64" y="372">scales, and <tspan font-style="italic" fill="#a3a3a3">thinks.</tspan><tspan class="cur" fill="#fff" font-style="normal">_</tspan></text></g>
+<g><circle class="pulse" cx="76" cy="124" r="4" fill="{GOLD}"/><circle cx="76" cy="124" r="4" fill="{GOLD}"/><text class="l" x="94" y="128">OPEN TO PROJECTS  /  2026</text></g>
+<g class="rv" style="animation-delay:.2s"><text class="h" x="64" y="262">Software that <tspan font-style="italic" fill="{GOLD}">ships,</tspan></text></g>
+<g class="rv" style="animation-delay:.55s"><text class="h" x="64" y="372">scales, and <tspan font-style="italic" fill="{GOLD}">thinks.</tspan><tspan class="cur" fill="{GOLD}" font-style="normal">_</tspan></text></g>
 <g class="rv" style="animation-delay:1s"><text class="s" x="70" y="430">Hi, I'm Abhijith. I design and build full-stack products and AI agents</text>
 <text class="s" x="70" y="458">as founder of Abi Solutions: ERP, SaaS and automation that run in production.</text></g>
 <rect x="70" y="{gy}" width="1060" height="1" fill="{G4}"/>{ticks}
-<g class="walk"><g>{WALKER}</g></g>
+{flow}
 <rect y="{H-70}" width="{W}" height="70" fill="url(#vf)" opacity=".0"/>
 <rect x="70" y="590" width="1060" height="1" fill="{G5}"/>
 <clipPath id="tc"><rect x="70" y="596" width="1060" height="34"/></clipPath>
 <g clip-path="url(#tc)"><g class="tick"><text font-family="{MONO}" font-size="{tsz}" fill="{G3}" y="618" x="70" textLength="{tw:.0f}" lengthAdjust="spacing">{ticker}</text><text font-family="{MONO}" font-size="{tsz}" fill="{G3}" y="618" x="{70+tw:.0f}" textLength="{tw:.0f}" lengthAdjust="spacing">{ticker}</text><text font-family="{MONO}" font-size="{tsz}" fill="{G3}" y="618" x="{70+2*tw:.0f}" textLength="{tw:.0f}" lengthAdjust="spacing">{ticker}</text></g></g>
-<rect x=".5" y=".5" width="{W-1}" height="{H-1}" rx="20" fill="none" stroke="#fff" stroke-opacity=".18"/>
+<rect x=".5" y=".5" width="{W-1}" height="{H-1}" rx="28" fill="none" stroke="#fff" stroke-opacity=".18"/>
 </g></svg>'''
 
 
@@ -190,58 +194,62 @@ def proof():
         ds = "".join(f'<text x="{x+32}" y="{338+j*24}" font-family="{SANS}" font-size="16" fill="{G2}">{html.escape(l)}</text>' for j, l in enumerate(d))
         cs += f'''<g><clipPath id="cc{i}"><rect x="{x}" y="196" width="520" height="190" rx="16"/></clipPath>
 <rect x="{x}" y="196" width="520" height="190" rx="16" fill="#070707" stroke="#2a2a2a"/>
-<g clip-path="url(#cc{i})"><rect class="sheen" style="animation-delay:{i*2.2}s" x="{x-200}" y="150" width="120" height="300" fill="#fff" opacity=".07" transform="skewX(-20)"/></g>
+<g clip-path="url(#cc{i})"><rect class="sheen" style="animation-delay:{i*2.2}s" x="{x-200}" y="150" width="120" height="300" fill="{GOLD_HI}" opacity=".16" transform="skewX(-20)"/></g>
 <text x="{x+32}" y="238" font-family="{MONO}" font-size="11" letter-spacing="2.5" fill="{G3}">{m}</text>
 <text x="{x+32}" y="298" font-family="{SERIF}" font-size="46" fill="#fff">{html.escape(t)}</text>{ds}</g>'''
-    stats = [("4+", "YEARS SHIPPING"), ("20+", "PRODUCTION SYSTEMS"), ("16", "FEATURED BUILDS"), ("3", "COMPANIES BEFORE ABI")]
+    stats = [("4+", "YEARS SHIPPING"), ("20+", "PRODUCTION SYSTEMS"), ("18", "FEATURED BUILDS"), ("3", "COMPANIES BEFORE ABI")]
     ss = ""
     for i, (n, l) in enumerate(stats):
         x = 70 + i * 270
         ss += f'<g><rect x="{x}" y="430" width="230" height="1" fill="{G4}"/><text x="{x}" y="505" font-family="{SERIF}" font-size="76" fill="#fff" class="num" style="animation-delay:{i*.5}s">{n}</text><text x="{x}" y="540" font-family="{MONO}" font-size="11" letter-spacing="2.5" fill="{G3}">{l}</text></g>'
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}"><style>{SWEEP_CSS}
 .sheen{{animation:sh 5.5s ease-in-out infinite}}@keyframes sh{{0%{{transform:translateX(0) skewX(-20deg)}}60%,100%{{transform:translateX(780px) skewX(-20deg)}}}}
-.num{{animation:nm 4s ease-in-out infinite}}@keyframes nm{{50%{{fill:{G2}}}}}</style>
+.num{{animation:nm 4s ease-in-out infinite}}@keyframes nm{{50%{{fill:{GOLD}}}}}</style>
 {head_group("02  /  PROOF", [("Proof, on the ", False), ("record.", True)])}{cs}{ss}</svg>'''
 
 
 # ----------------------------------------------------------------- WORK CARDS
 PROJECTS = [
-    ("01", "AI  /  VISA TECH", "Start Visa", "Digital visa processing with AI eligibility scoring and multi-country requirement engines.", "Next.js 14 / TypeScript / Tailwind / PostgreSQL / Cloudflare", "start-visa.svg"),
-    ("02", "E-COMMERCE  /  FASHION", "House of Vaz", "Luxury storefront with sub-second checkout, dynamic filtering and a persistent cart.", "Next.js / React / Tailwind / Zustand / Stripe", "house-of-vaz.svg"),
-    ("03", "SOCIAL  /  COMMUNITY", "Yuva Paripalan", "Empowerment portal for volunteer onboarding, events and community hubs.", "Next.js / TypeScript / Tailwind / PostgreSQL / Vercel", "yuva-paripalan.svg"),
-    ("04", "HEALTHCARE  /  CLINICAL", "Palana Neuro Sync", "Clinical platform syncing neurological telemetry and rehabilitation progress.", "React / Next.js / TypeScript / Tailwind / REST", "palana-neuro-sync.svg"),
-    ("05", "HEALTHCARE  /  OPERATIONS", "HOSFACE", "Infrastructure and clinic-setup platform for integrated healthcare operations.", "Next.js / Django / PostgreSQL / Docker", "hosface.svg"),
-    ("06", "FINTECH  /  HR", "Finwage", "Enterprise payroll and HR automation with scheduled async workers.", "React / Django REST / Celery / Redis", "finwage.svg"),
-    ("07", "ENTERPRISE  /  ERP", "Enterprise ERP", "Resource planning system covering inventory, finance and HR.", "React / Next.js", "enterprise-erp.svg"),
-    ("08", "TRAVEL  /  OPERATIONS", "Somans Leisure", "Travel management platform with role-based dashboards.", "React / Next.js", "somans.svg"),
-    ("09", "EDUCATION  /  VIDEO", "Steyp", "Video-led platform for learning to code.", "React / Next.js", "steyp.svg"),
-    ("10", "COMPANY  /  COMMUNITY", "Tegain", "Company and community hub built with an SEO focus.", "React / Next.js", "tegain.svg"),
-    ("11", "REAL ESTATE", "Golden Acres", "Website for a real estate consultant in Trivandrum.", "Next.js / Framer Motion / GSAP / Firebase", "golden-acres.svg"),
-    ("12", "FITNESS  /  PWA", "ForgeFit", "Offline-first strength training app: plan, log and analyze workouts.", "Next.js / Firebase / Recharts / PWA", "forgefit.svg"),
-    ("13", "FINANCE  /  TRACKER", "Money View", "Income tracking app with charts and a statistics dashboard.", "Next.js / Firebase / shadcn/ui", "money-view.svg"),
-    ("14", "3D  /  INTERACTIVE", "Stadium Designer", "Interactive 3D stadium designer in the browser.", "Next.js / React Three Fiber / TanStack Query", "stadium.svg"),
-    ("15", "E-COMMERCE  /  FRAGRANCE", "Perfume Network", "Perfume storefront with cart, favorites and WhatsApp checkout.", "React / Vite / React Router", "perfume-network.svg"),
-    ("16", "PRODUCTIVITY", "Weekly Habits", "Habit tracker with weekly reports and CSV export.", "Next.js / Firebase / shadcn/ui", "weekly-habits.svg"),
+    ("01", "DESKTOP  /  LIVE WALLPAPERS", "Drift", "31 original animated scenes behind your desktop icons. Native Mac and Windows apps with HD and 4K loops, offline downloads and signed updates.", "Swift / macOS / C# / .NET / Windows / Vercel", "drift.svg", True),
+    ("02", "TRAVEL  /  PHOTOGRAPHIC ATLAS", "Rozevo", "Scroll-driven atlas that flies through Kashmir, Munnar and Kodaikanal, with a two-step trip planner and validated enquiries.", "Next.js 16 / React 19 / Three.js / GSAP / Zod / Tailwind 4", "rozevo.svg", True),
+    ("03", "AI  /  VISA TECH", "Start Visa", "Digital visa processing with AI eligibility scoring and multi-country requirement engines.", "Next.js 14 / TypeScript / Tailwind / PostgreSQL / Cloudflare", "start-visa.svg", False),
+    ("04", "E-COMMERCE  /  FASHION", "House of Vaz", "Luxury storefront with sub-second checkout, dynamic filtering and a persistent cart.", "Next.js / React / Tailwind / Zustand / Stripe", "house-of-vaz.svg", False),
+    ("05", "SOCIAL  /  COMMUNITY", "Yuva Paripalan", "Empowerment portal for volunteer onboarding, events and community hubs.", "Next.js / TypeScript / Tailwind / PostgreSQL / Vercel", "yuva-paripalan.svg", False),
+    ("06", "HEALTHCARE  /  CLINICAL", "Palana Neuro Sync", "Clinical platform syncing neurological telemetry and rehabilitation progress.", "React / Next.js / TypeScript / Tailwind / REST", "palana-neuro-sync.svg", False),
+    ("07", "HEALTHCARE  /  OPERATIONS", "HOSFACE", "Infrastructure and clinic-setup platform for integrated healthcare operations.", "Next.js / Django / PostgreSQL / Docker", "hosface.svg", False),
+    ("08", "FINTECH  /  HR", "Finwage", "Enterprise payroll and HR automation with scheduled async workers.", "React / Django REST / Celery / Redis", "finwage.svg", False),
+    ("09", "ENTERPRISE  /  ERP", "Enterprise ERP", "Resource planning system covering inventory, finance and HR.", "React / Next.js", "enterprise-erp.svg", False),
+    ("10", "TRAVEL  /  OPERATIONS", "Somans Leisure", "Travel management platform with role-based dashboards.", "React / Next.js", "somans.svg", False),
+    ("11", "EDUCATION  /  VIDEO", "Steyp", "Video-led platform for learning to code.", "React / Next.js", "steyp.svg", False),
+    ("12", "COMPANY  /  COMMUNITY", "Tegain", "Company and community hub built with an SEO focus.", "React / Next.js", "tegain.svg", False),
+    ("13", "REAL ESTATE", "Golden Acres", "Website for a real estate consultant in Trivandrum.", "Next.js / Framer Motion / GSAP / Firebase", "golden-acres.svg", False),
+    ("14", "FITNESS  /  PWA", "ForgeFit", "Offline-first strength training app: plan, log and analyze workouts.", "Next.js / Firebase / Recharts / PWA", "forgefit.svg", False),
+    ("15", "FINANCE  /  TRACKER", "Money View", "Income tracking app with charts and a statistics dashboard.", "Next.js / Firebase / shadcn/ui", "money-view.svg", False),
+    ("16", "3D  /  INTERACTIVE", "Stadium Designer", "Interactive 3D stadium designer in the browser.", "Next.js / React Three Fiber / TanStack Query", "stadium.svg", False),
+    ("17", "E-COMMERCE  /  FRAGRANCE", "Perfume Network", "Perfume storefront with cart, favorites and WhatsApp checkout.", "React / Vite / React Router", "perfume-network.svg", False),
+    ("18", "PRODUCTIVITY", "Weekly Habits", "Habit tracker with weekly reports and CSV export.", "Next.js / Firebase / shadcn/ui", "weekly-habits.svg", False),
 ]
 
 
-def card(i, num, meta, title, desc, stack):
+def card(i, num, meta, title, desc, stack, new=False):
     W, H = 600, 330
     ds = "".join(f'<text x="36" y="{176+j*26}" font-family="{SANS}" font-size="16" fill="{G2}">{html.escape(l)}</text>' for j, l in enumerate(textwrap.wrap(desc, 56)))
     st = textwrap.wrap(stack, 60)
-    sts = "".join(f'<text x="{36 if j==0 else 36}" y="{262+j*18}" font-family="{MONO}" font-size="11" fill="{G3}"><tspan fill="#fff" font-weight="600">{"BUILT  >  " if j==0 else "            "}</tspan>{html.escape(l)}</text>' for j, l in enumerate(st))
+    sts = "".join(f'<text x="{36 if j==0 else 36}" y="{262+j*18}" font-family="{MONO}" font-size="11" fill="{G3}"><tspan fill="{GOLD}" font-weight="600">{"BUILT  >  " if j==0 else "            "}</tspan>{html.escape(l)}</text>' for j, l in enumerate(st))
+    badge = (f'<rect x="{W-128}" y="34" width="58" height="24" rx="12" fill="{GOLD}"/>'
+             f'<text x="{W-99}" y="50" text-anchor="middle" font-family="{MONO}" font-size="11" font-weight="600" letter-spacing="2" fill="#07070c">NEW</text>') if new else ""
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}">
-<defs><radialGradient id="gl" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-<linearGradient id="ed" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<clipPath id="c"><rect x="1" y="1" width="{W-2}" height="{H-2}" rx="18"/></clipPath></defs>
+<defs><radialGradient id="gl" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="{GOLD}" stop-opacity="{.26 if new else .14}"/><stop offset="1" stop-color="{GOLD}" stop-opacity="0"/></radialGradient>
+<linearGradient id="ed" x1="0" x2="1"><stop offset="0" stop-color="{GOLD}" stop-opacity="0"/><stop offset=".5" stop-color="{GOLD_HI}"/><stop offset="1" stop-color="{GOLD}" stop-opacity="0"/></linearGradient>
+<clipPath id="c"><rect x="1" y="1" width="{W-2}" height="{H-2}" rx="24"/></clipPath></defs>
 <style>.g{{animation:g 9s ease-in-out infinite alternate;animation-delay:{-i*1.5}s}}@keyframes g{{to{{transform:translate(-300px,40px)}}}}
 .e{{animation:e 5s linear infinite;animation-delay:{-i*.8}s}}@keyframes e{{from{{transform:translateX(-200px)}}to{{transform:translateX({W}px)}}}}
 .ar{{animation:ar 2s ease-in-out infinite}}@keyframes ar{{50%{{transform:translate(4px,-4px)}}}}</style>
-<rect x=".5" y=".5" width="{W-1}" height="{H-1}" rx="18" fill="#050505" stroke="#262626"/>
+<rect x=".5" y=".5" width="{W-1}" height="{H-1}" rx="24" fill="#050505" stroke="{GOLD if new else "#262626"}" stroke-opacity="{.55 if new else 1}"/>
 <g clip-path="url(#c)"><circle class="g" cx="560" cy="40" r="220" fill="url(#gl)"/><rect class="e" y="1" width="200" height="2" fill="url(#ed)"/></g>
 <text x="36" y="52" font-family="{MONO}" font-size="11" letter-spacing="2.5" fill="{G3}">{num}  /  {meta}</text>
 <text x="36" y="128" font-family="{SERIF}" font-size="54" fill="#fff">{html.escape(title)}</text>{ds}{sts}
-<g class="ar"><text x="{W-52}" y="52" font-family="{SANS}" font-size="22" fill="#fff" text-anchor="end">↗</text></g></svg>'''
+<g class="ar"><text x="{W-36}" y="54" font-family="{SANS}" font-size="22" fill="{GOLD}" text-anchor="end">↗</text></g>{badge}</svg>'''
 
 
 # ----------------------------------------------------------------- CTA
@@ -250,15 +258,15 @@ def cta():
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}"><style>{SWEEP_CSS}
 .ar{{animation:ar 2s ease-in-out infinite}}@keyframes ar{{50%{{transform:translate(8px,-8px)}}}}
 .u{{animation:u 3s ease-in-out infinite}}@keyframes u{{0%{{transform:scaleX(0)}}60%,100%{{transform:scaleX(1)}}}}</style>
-<defs><radialGradient id="g" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+<defs><radialGradient id="g" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="{GOLD}" stop-opacity=".14"/><stop offset="1" stop-color="{GOLD}" stop-opacity="0"/></radialGradient></defs>
 <ellipse cx="600" cy="180" rx="560" ry="150" fill="url(#g)"/>
 <text x="70" y="40" font-family="{MONO}" font-size="12" letter-spacing="3" fill="{G3}">03  /  LET'S TALK</text>
-<rect x="70" y="54" width="1060" height="1" fill="{G5}"/><rect class="sweep" x="70" y="53" width="160" height="3" fill="#fff"/>
+<rect x="70" y="54" width="1060" height="1" fill="{G5}"/><clipPath id="swc"><rect x="70" y="50" width="1060" height="10"/></clipPath><g clip-path="url(#swc)"><rect class="sweep" x="70" y="53" width="160" height="3" fill="{GOLD}"/></g>
 <text x="70" y="160" font-family="{SERIF}" font-size="96" fill="#fff" letter-spacing="-1">Have an idea?</text>
-<text x="70" y="262" font-family="{SERIF}" font-size="96" font-style="italic" fill="#a3a3a3" letter-spacing="-1">Let's ship it.</text>
+<text x="70" y="262" font-family="{SERIF}" font-size="96" font-style="italic" fill="{GOLD}" letter-spacing="-1">Let's ship it.</text>
 <text x="1130" y="262" font-family="{MONO}" font-size="20" fill="#fff" text-anchor="end">abisolutions.in</text>
-<rect class="u" x="940" y="276" width="190" height="2" fill="#fff" style="transform-box:fill-box;transform-origin:right"/>
-<g class="ar"><text x="1130" y="210" font-family="{SANS}" font-size="56" fill="#fff" text-anchor="end">↗</text></g></svg>'''
+<rect class="u" x="940" y="276" width="190" height="2" fill="{GOLD}" style="transform-box:fill-box;transform-origin:right"/>
+<g class="ar"><text x="1130" y="210" font-family="{SANS}" font-size="56" fill="{GOLD}" text-anchor="end">↗</text></g></svg>'''
 
 
 # ----------------------------------------------------------------- TERMINAL
@@ -305,10 +313,11 @@ def terminal():
 # ----------------------------------------------------------------- MARQUEE
 def marquee():
     W, H = 1200, 130
-    r1 = [("React 19", "#61dafb"), ("Next.js 14", "#ffffff"), ("TypeScript", "#3b82f6"), ("Tailwind", CYA), ("Redux", VIO), ("Zustand", AMB),
-          ("Django REST", "#34d399"), ("Python", "#facc15"), ("PostgreSQL", "#60a5fa"), ("Redis", "#f87171"), ("Celery", "#a3e635")]
-    r2 = [("AWS EC2", "#fb923c"), ("S3", "#fb923c"), ("Docker", "#38bdf8"), ("Nginx", "#4ade80"), ("GitHub Actions", "#60a5fa"),
-          ("CI/CD", CYA), ("LLM Agents", PNK), ("RAG", "#c084fc"), ("WhatsApp Bots", "#4ade80"), ("Telegram Bots", CYA), ("Vercel", "#ffffff")]
+    A, B, C = GOLD, "#1c170e", GCYAN
+    r1 = [("React 19", A), ("Next.js 16", B), ("TypeScript", C), ("Tailwind", A), ("Three.js", B), ("GSAP", C), ("Zustand", A),
+          ("Django REST", B), ("Python", C), ("PostgreSQL", A), ("Redis", B), ("Celery", C)]
+    r2 = [("Swift", A), (".NET", B), ("AWS EC2 / S3", C), ("Docker", A), ("Nginx", B), ("GitHub Actions", C), ("CI/CD", A),
+          ("LLM Agents", B), ("RAG", C), ("WhatsApp Bots", A), ("Telegram Bots", B), ("Vercel", C)]
 
     def row(items, y):
         x, out = 0, []
@@ -321,7 +330,7 @@ def marquee():
     a, wa = row(r1, 10)
     b, wb = row(r2, 74)
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}">
-<defs><linearGradient id="m" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".08" stop-color="#fff"/><stop offset=".92" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<defs><linearGradient id="m" x1="0" x2="1"><stop offset="0" stop-color="#fffffe" stop-opacity="0"/><stop offset=".08" stop-color="#fffffe"/><stop offset=".92" stop-color="#fffffe"/><stop offset="1" stop-color="#fffffe" stop-opacity="0"/></linearGradient>
 <mask id="mk"><rect width="{W}" height="{H}" fill="url(#m)"/></mask></defs>
 <style>text{{font-family:{MONO}}}.a{{animation:l {wa/55:.0f}s linear infinite}}.b{{animation:r {wb/55:.0f}s linear infinite}}
 @keyframes l{{to{{transform:translateX(-{wa:.0f}px)}}}}@keyframes r{{from{{transform:translateX(-{wb:.0f}px)}}to{{transform:translateX(0)}}}}</style>
@@ -492,8 +501,8 @@ w("h-work.svg", heading("03  /  SELECTED WORK", [("Products, not ", False), ("as
 w("h-stack.svg", heading("04  /  TOOLKIT", [("The ", False), ("toolkit.", True)]), ("is", "isi", "jb4"))
 w("h-live.svg", heading("05  /  TELEMETRY", [("Live ", False), ("numbers.", True)]), ("is", "isi", "jb4"))
 os.makedirs(os.path.join(OUT, "work"), exist_ok=True)
-for i, (n, m, t, d, s, f) in enumerate(PROJECTS):
+for i, (n, m, t, d, st, f, new) in enumerate(PROJECTS):
     with open(os.path.join(OUT, "work", f), "w") as fh:
-        fh.write(card(i, n, m, t, d, s).replace("<style>", "<style>" + fontcss(CARD), 1))
-w("marquee.svg", marquee(), ("jb4",), mono=True)
+        fh.write(tint(pad(card(i, n, m, t, d, st, new).replace("<style>", "<style>" + fontcss(CARD), 1), 14, 14)))
+w("marquee.svg", marquee(), ("jb4",))
 print("ok")

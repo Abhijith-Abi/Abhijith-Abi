@@ -4,9 +4,12 @@ import base64
 import datetime as dt
 import html
 import json
+import math
 import os
 import re
 import urllib.request
+
+from theme import tint, GOLD, GOLD_HI, GOLD_LO, ROSE, CYAN, ORANGE
 
 USER = "Abhijith-Abi"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -91,11 +94,16 @@ def font(keys):
     return out
 
 
+def pad(svg, mx=20, my=18):
+    m = re.search(r'viewBox="0 0 (\d+) (\d+)"', svg)
+    return svg.replace(m.group(0), f'viewBox="{-mx} {-my} {int(m.group(1))+2*mx} {int(m.group(2))+2*my}"', 1)
+
+
 def build():
     total, days = calendar()
     cur, longest = streaks(days)
     if os.environ.get("STATS_OFFLINE"):  # local layout testing only
-        prs, langs = 27, [("TypeScript", 81.6), ("Python", 8.8), ("JavaScript", 5.2), ("CSS", 2.5), ("HTML", 1.9)]
+        prs, langs = 31, [("TypeScript", 82.5), ("Python", 9.3), ("JavaScript", 4.3), ("CSS", 2.1), ("HTML", 1.8)]
     else:
         prs = api(f"/search/issues?q=author:{USER}+type:pr")["total_count"]
         langs = languages()
@@ -110,8 +118,8 @@ def build():
                f'<text x="{x}" y="118" font-family="{SERIF}" font-size="76" fill="#fff" class="n" style="animation-delay:{i*.6}s">{n}</text>'
                f'<text x="{x}" y="150" font-family="{MONO}" font-size="10.5" letter-spacing="2" fill="{G3}">{l}</text></g>')
 
-    # heatmap
-    shades = ["#151515", "#3d3d3d", "#6e6e6e", "#a9a9a9", "#ffffff"]
+    # heatmap: Pac-Man snakes through the 7 rows, eating every contribution, ghosts in pursuit
+    shades = ["#f1ebdc", "#f4e3b0", "#ecc86a", "#d4a62a", "#a8780f"]
     weeks = {}
     for idx, (d, lvl, n) in enumerate(days):
         date = dt.date.fromisoformat(d)
@@ -119,30 +127,60 @@ def build():
         weeks.setdefault(col, []).append((date, lvl, n))
     cols = sorted(weeks)[-53:]
     cell, gap, x0, y0 = 16, 4, 70, 262
-    D = 15.0
     ncol = len(cols)
+    step = cell + gap
+    xa, xb = x0 + cell / 2, x0 + (ncol - 1) * step + cell / 2          # first / last cell centre
+    rows_y = [y0 + r * step + cell / 2 for r in range(7)]
+    pts = []
+    for r in range(7):
+        a_, b_ = (xa, xb) if r % 2 == 0 else (xb, xa)
+        pts += [(a_, rows_y[r]), (b_, rows_y[r])]
+    seg = [0.0]
+    for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+        seg.append(seg[-1] + abs(x2 - x1) + abs(y2 - y1))
+    L = seg[-1]
+    D = 34.0
+    path = "M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in pts)
     hm, months, last_m = "", "", None
     for ci, c in enumerate(cols):
-        x = x0 + ci * (cell + gap)
+        x = x0 + ci * step
         g = ""
         for date, lvl, n in weeks[c]:
             r = (date.weekday() + 1) % 7
-            te = ci / (ncol - 1) * D * 0.9 + (6 - r) * 0.045
-            g += f'<rect class="c" style="animation-delay:{te:.2f}s" x="{x}" y="{y0 + r*(cell+gap)}" width="{cell}" height="{cell}" rx="4" fill="{shades[lvl]}"/>'
+            cx = x + cell / 2
+            dist = seg[2 * r] + abs(cx - pts[2 * r][0])
+            f = max((dist - 8) / L, 0.0005)
+            if lvl:   # empty days are not pellets: stay put
+                g += (f'<rect x="{x}" y="{y0 + r*step}" width="{cell}" height="{cell}" rx="4" fill="{shades[lvl]}">'
+                      f'<animate attributeName="opacity" dur="{D}s" repeatCount="indefinite" calcMode="discrete" values="1;0;1" keyTimes="0;{f:.4f};.985"/></rect>')
+            else:
+                g += f'<rect x="{x}" y="{y0 + r*step}" width="{cell}" height="{cell}" rx="4" fill="{shades[0]}"/>'
         hm += f'<g>{g}</g>'
         m = weeks[c][0][0].month
         if m != last_m:
             months += f'<text x="{x}" y="{y0-14}" font-family="{MONO}" font-size="10.5" letter-spacing="1.5" fill="{G3}">{weeks[c][0][0].strftime("%b").upper()}</text>'
             last_m = m
-    xl, xr = x0 + 8, x0 + (ncol - 1) * (cell + gap) + 8
-    sy = y0 + 7 * (cell + gap) + 30
-    top = y0 - 4
-    sprite = (f'<g class="ship"><rect class="lz" x="-1.5" y="{top - sy}" width="3" height="{sy - top - 12}" fill="#fff"/>'
-              f'<rect class="lz" x="-5" y="{top - sy}" width="10" height="{sy - top - 12}" fill="#fff" opacity=".18"/>'
-              '<path d="M0 -14L7 -2L16 4L16 9L-16 9L-16 4L-7 -2Z" fill="#fff"/><rect x="-3" y="-4" width="6" height="6" fill="#000"/>'
-              '<rect class="fl" x="-5" y="9" width="10" height="5" fill="#a3a3a3"/></g>')
-    hud = (f'<text x="70" y="{y0-34}" font-family="{MONO}" font-size="12" letter-spacing="3" fill="{G3}">SPACE COMMITS  /  DEFEND THE REPO</text>'
-           f'<text x="1130" y="{y0-34}" text-anchor="end" font-family="{MONO}" font-size="12" letter-spacing="3" fill="#fff">HIGH SCORE {total:,}</text>')
+
+    def pac_d(t, r=11):
+        px, py = r * math.cos(math.radians(t)), r * math.sin(math.radians(t))
+        return f"M0 0L{px:.2f} {-py:.2f}A{r} {r} 0 1 0 {px:.2f} {py:.2f}Z"
+
+    def ghost(color, lag):
+        body = (f'<path d="M-9 9V-1A9 9 0 0 1 9 -1V9L6 6L3 9L0 6L-3 9L-6 6Z" fill="{color}"/>'
+                '<circle cx="-3.4" cy="-2" r="2.7" fill="#fffffe"/><circle cx="3.4" cy="-2" r="2.7" fill="#fffffe"/>'
+                '<circle cx="-2.4" cy="-2" r="1.3" fill="#10131f"/><circle cx="4.4" cy="-2" r="1.3" fill="#10131f"/>')
+        return (f'<g visibility="hidden"><set attributeName="visibility" to="visible" begin="{lag}s"/>{body}'
+                f'<animate attributeName="opacity" dur="{D}s" begin="{lag}s" repeatCount="indefinite" calcMode="discrete" values="1;0" keyTimes="0;.99"/>'
+                f'<animateMotion dur="{D}s" begin="{lag}s" repeatCount="indefinite" path="{path}"/></g>')
+
+    sprite = (f'<defs><radialGradient id="pg" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="{GOLD_HI}"/><stop offset=".6" stop-color="{GOLD}"/><stop offset="1" stop-color="{GOLD_LO}"/></radialGradient>'
+              '<filter id="gw" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'
+              f'<g filter="url(#gw)"><g><animateMotion dur="{D}s" repeatCount="indefinite" rotate="auto" path="{path}"/>'
+              f'<animate attributeName="opacity" dur="{D}s" repeatCount="indefinite" calcMode="discrete" values="1;0" keyTimes="0;.99"/>'
+              f'<path fill="url(#pg)" d="{pac_d(34)}"><animate attributeName="d" dur=".36s" repeatCount="indefinite" values="{pac_d(34)};{pac_d(2)};{pac_d(34)}"/></path></g></g>'
+              + ghost(ROSE, 1.6) + ghost(CYAN, 2.5) + ghost(ORANGE, 3.4))
+    hud = (f'<text x="70" y="{y0-34}" font-family="{MONO}" font-size="12" letter-spacing="3" fill="{G3}">PAC-COMMITS  /  EAT THE CONTRIBUTIONS</text>'
+           f'<text x="1130" y="{y0-34}" text-anchor="end" font-family="{MONO}" font-size="12" letter-spacing="3" fill="{GOLD}">HIGH SCORE {total:,}</text>')
     legend_x = x0 + 53 * (cell + gap) - 5 * 24 - 90
     lg = f'<text x="{legend_x}" y="{y0+7*(cell+gap)+62}" font-family="{MONO}" font-size="10.5" letter-spacing="1.5" fill="{G3}">LESS</text>'
     for i, s in enumerate(shades):
@@ -153,7 +191,7 @@ def build():
     ly = 540
     lt = f'<text x="70" y="{ly}" font-family="{MONO}" font-size="12" letter-spacing="3" fill="{G3}">MOST USED LANGUAGES</text>'
     barx, barw, acc, bar = 70, 1060, 0, ""
-    tones = ["#ffffff", "#c9c9c9", "#9a9a9a", "#707070", "#4a4a4a", "#2d2d2d"]
+    tones = ["#8a6118", "#b8862b", "#d4a62a", "#e6c26a", "#efd89a", "#f4e8c4"]
     tot = sum(p for _, p in langs) or 1
     for i, (k, p) in enumerate(langs):
         wd = barw * p / tot
@@ -168,16 +206,12 @@ def build():
                 f'<text x="{x+22+len(k)*8.6+14:.0f}" y="{y}" font-family="{MONO}" font-size="14" fill="{G3}">{p:.1f}%</text>')
     upd = dt.date.today().strftime("%Y-%m-%d")
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}"><style>{font(("is","isi","jb4"))}
-.c{{transform-box:fill-box;transform-origin:center;animation:eat {D}s linear infinite}}@keyframes eat{{0%{{opacity:1;transform:scale(1.6);fill:#fff}}3%{{opacity:0;transform:scale(2.2)}}16%{{opacity:0;transform:scale(1)}}16.1%{{opacity:1;transform:scale(1)}}100%{{opacity:1;transform:scale(1)}}}}
-.grid{{animation:mr 1.6s steps(1) infinite}}@keyframes mr{{0%{{transform:translateX(0)}}25%{{transform:translateX(4px)}}50%{{transform:translateX(0)}}75%{{transform:translateX(-4px)}}}}
-.ship{{animation:sh2 {D}s linear infinite}}@keyframes sh2{{from{{transform:translate({xl}px,{sy}px)}}to{{transform:translate({xr}px,{sy}px)}}}}
-.lz{{animation:lz .16s steps(1) infinite}}@keyframes lz{{50%{{opacity:.15}}}}.fl{{animation:lz .1s steps(1) infinite}}
-.n{{animation:nn 4s ease-in-out infinite}}@keyframes nn{{50%{{fill:#a3a3a3}}}}
+.n{{animation:nn 4s ease-in-out infinite}}@keyframes nn{{50%{{fill:{GOLD}}}}}
 .sh{{animation:sh 6s ease-in-out infinite}}@keyframes sh{{0%{{transform:translateX(-200px)}}60%,100%{{transform:translateX(1100px)}}}}</style>
 <clipPath id="bc"><rect x="70" y="{ly+22}" width="{barw}" height="16" rx="4"/></clipPath>
-<rect x=".5" y=".5" width="{W-1}" height="{H-1}" rx="20" fill="#000" stroke="{G5}"/>
-{ts}{hud}{months}<g class="grid">{hm}</g>{sprite}{lg}{lt}{bar}
-<g clip-path="url(#bc)"><rect class="sh" x="70" y="{ly+22}" width="120" height="16" fill="#fff" opacity=".25" transform="skewX(-20)"/></g>
+<rect x=".5" y=".5" width="{W-1}" height="{H-1}" rx="28" fill="#000" stroke="{G5}"/>
+{ts}{hud}{months}{hm}{sprite}{lg}{lt}{bar}
+<g clip-path="url(#bc)"><rect class="sh" x="70" y="{ly+22}" width="120" height="16" fill="#fffffe" opacity=".35" transform="skewX(-20)"/></g>
 {leg}
 <rect x="70" y="{H-64}" width="1060" height="1" fill="{G5}"/>
 <text x="70" y="{H-34}" font-family="{MONO}" font-size="10.5" letter-spacing="2" fill="{G3}">LIVE FROM GITHUB / AUTO-REFRESHED DAILY / LAST UPDATE {upd}</text></svg>'''
@@ -185,5 +219,5 @@ def build():
 
 if __name__ == "__main__":
     with open(OUT, "w") as f:
-        f.write(build())
+        f.write(tint(pad(build())))
     print("wrote", OUT)
